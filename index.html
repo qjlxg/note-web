@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>极简云端防丢笔记本 (GitHub 私有仓库版)</title>
+    <style>
+        :root {
+            --bg-color: #f4f5f7;
+            --sidebar-bg: #ffffff;
+            --editor-bg: #ffffff;
+            --text-main: #1f2328;
+            --text-muted: #656d76;
+            --border-color: #d0d7de;
+            --primary-color: #0969da;
+            --primary-hover: #0550ae;
+            --success-color: #1a7f37;
+            --warning-color: #9a6700;
+            --danger-color: #cf222e;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* 顶部导航栏 */
+        header {
+            height: 54px;
+            background: var(--sidebar-bg);
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 16px;
+            flex-shrink: 0;
+        }
+
+        .brand {
+            font-weight: 600;
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .status-bar {
+            font-size: 13px;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .badge {
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 500;
+            background: #eef1f4;
+        }
+
+        .badge.saved { background: #dafbe1; color: var(--success-color); }
+        .badge.syncing { background: #fff8c5; color: var(--warning-color); }
+        .badge.error { background: #ffebe9; color: var(--danger-color); }
+
+        .actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        button {
+            padding: 6px 12px;
+            border-radius: 6px;
+            border: 1px solid var(--border-color);
+            background: #f6f8fa;
+            color: var(--text-main);
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.15s;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        button:hover { background: #eef1f4; }
+        button.primary {
+            background: var(--primary-color);
+            color: #fff;
+            border-color: var(--primary-color);
+        }
+        button.primary:hover { background: var(--primary-hover); }
+        button.danger { color: var(--danger-color); }
+        button.danger:hover { background: #ffebe9; border-color: var(--danger-color); }
+
+        /* 主体工作区 */
+        .workspace {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        /* 左侧边栏 */
+        .sidebar {
+            width: 240px;
+            background: var(--sidebar-bg);
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+        }
+
+        .sidebar-header {
+            padding: 12px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .note-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 8px;
+        }
+
+        .note-item {
+            padding: 10px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            margin-bottom: 4px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 14px;
+        }
+
+        .note-item:hover { background: #f6f8fa; }
+        .note-item.active {
+            background: #ddf4ff;
+            color: var(--primary-color);
+            font-weight: 600;
+        }
+
+        .note-item .del-btn {
+            opacity: 0;
+            color: var(--danger-color);
+            font-size: 12px;
+            padding: 2px 6px;
+            border-radius: 4px;
+        }
+
+        .note-item:hover .del-btn { opacity: 1; }
+        .note-item .del-btn:hover { background: #ffebe9; }
+
+        /* 右侧编辑区 */
+        .editor-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: var(--editor-bg);
+            position: relative;
+        }
+
+        .editor-toolbar {
+            padding: 8px 16px;
+            border-bottom: 1px solid #eef1f4;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+
+        .title-input {
+            border: none;
+            outline: none;
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--text-main);
+            width: 60%;
+            background: transparent;
+        }
+
+        textarea {
+            flex: 1;
+            width: 100%;
+            border: none;
+            outline: none;
+            resize: none;
+            padding: 20px 24px;
+            font-size: 16px;
+            line-height: 1.7;
+            color: var(--text-main);
+            font-family: inherit;
+        }
+
+        .editor-footer {
+            height: 32px;
+            border-top: 1px solid #eef1f4;
+            padding: 0 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 12px;
+            color: var(--text-muted);
+            background: #fafbfc;
+        }
+
+        /* 设置弹窗 */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.45);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+        }
+
+        .modal-overlay.show { display: flex; }
+
+        .modal {
+            background: #fff;
+            width: 92%;
+            max-width: 480px;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+        }
+
+        .modal h3 {
+            margin-bottom: 14px;
+            font-size: 17px;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 10px;
+        }
+
+        .form-group {
+            margin-bottom: 12px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 8px 10px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            font-size: 14px;
+        }
+
+        .form-hint {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-top: 4px;
+            line-height: 1.4;
+        }
+
+        .modal-footer {
+            margin-top: 18px;
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+        }
+
+        /* 手机端自适应 */
+        @media (max-width: 680px) {
+            .workspace { flex-direction: column; }
+            .sidebar {
+                width: 100%;
+                height: 110px;
+                border-right: none;
+                border-bottom: 1px solid var(--border-color);
+            }
+            .note-list {
+                display: flex;
+                gap: 6px;
+                overflow-x: auto;
+                padding: 6px 10px;
+            }
+            .note-item {
+                flex-shrink: 0;
+                margin-bottom: 0;
+                border: 1px solid var(--border-color);
+            }
+            .brand span { display: none; }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="brand">
+        <span>📓 云端防丢笔记本</span>
+        <span id="localStatus" class="badge saved">本地已实时存档</span>
+        <span id="cloudStatus" class="badge">云端未配置</span>
+    </div>
+    <div class="actions">
+        <button onclick="manualSync()" class="primary" title="立即推送到 GitHub 并生成备份文件">☁️ 立即同步备份</button>
+        <button onclick="exportLocalFile()" title="下载为本地文件">💾 导出文件</button>
+        <button onclick="openSettings()">⚙️ 设置</button>
+    </div>
+</header>
+
+<div class="workspace">
+    <!-- 左侧笔记列表 -->
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <span style="font-size: 13px; font-weight: 600;">我的笔记本列表</span>
+            <button onclick="createNewNote()" style="padding: 3px 8px; font-size: 12px;">+ 新建</button>
+        </div>
+        <div class="note-list" id="noteList"></div>
+    </aside>
+
+    <!-- 右侧编辑主界面 -->
+    <main class="editor-container">
+        <div class="editor-toolbar">
+            <input type="text" id="noteTitle" class="title-input" placeholder="输入笔记名称（自动作为文件名）..." oninput="handleTitleChange()">
+            <span id="lastBackupTime">尚未同步云端</span>
+        </div>
+        <textarea id="noteContent" placeholder="在这里直接开始输入...&#10;&#10;✅ 放心写：每敲一个字都会自动保存到本地，就算突然关闭网页、手机杀后台也绝不丢失！&#10;✅ 停顿3秒自动推送到你的 GitHub 私有仓库生成真实文件，并自动按时间另存备份文件。"></textarea>
+        <div class="editor-footer">
+            <span id="wordCount">字数: 0 | 行数: 1</span>
+            <span>自动云端同步间隔: 停顿 3 秒后触发</span>
+        </div>
+    </main>
+</div>
+
+<!-- GitHub 私有仓库配置弹窗 -->
+<div class="modal-overlay" id="settingsModal">
+    <div class="modal">
+        <h3>⚙️ GitHub 私有仓库同步设置</h3>
+        <div class="form-group">
+            <label>GitHub 用户名 (Owner)</label>
+            <input type="text" id="cfgOwner" placeholder="例如: qjlxg">
+        </div>
+        <div class="form-group">
+            <label>私有仓库名称 (Repo)</label>
+            <input type="text" id="cfgRepo" placeholder="例如: my-notes (需提前在GitHub建好此私有仓库)">
+        </div>
+        <div class="form-group">
+            <label>分支名称 (Branch)</label>
+            <input type="text" id="cfgBranch" value="main" placeholder="默认 main 或 master">
+        </div>
+        <div class="form-group">
+            <label>GitHub Token (PAT)</label>
+            <input type="password" id="cfgToken" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx">
+            <div class="form-hint">
+                需勾选 <b>repo</b> 权限（Classic Token）或对应私有仓库的 <b>Contents: Read and write</b> 权限。Token 仅保存在你当前浏览器本地。
+            </div>
+        </div>
+        <div class="form-group">
+            <label>保存文件后缀格式</label>
+            <select id="cfgExt">
+                <option value=".txt">纯文本文件 (.txt)</option>
+                <option value=".md">Markdown 文档 (.md)</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label style="display: flex; align-items: center; gap: 6px; font-weight: normal; cursor: pointer;">
+                <input type="checkbox" id="cfgAutoBackup" checked style="width: auto;">
+                每次同步时，额外在 <code>backup/</code> 目录生成带时间戳的防删备份文件
+            </label>
+        </div>
+        <div class="modal-footer">
+            <button onclick="closeSettings()">取消</button>
+            <button class="primary" onclick="saveSettings()">保存配置并测试连接</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // 本地存储键名
+    const STORAGE_KEY_NOTES = 'gh_notebook_notes_v1';
+    const STORAGE_KEY_ACTIVE = 'gh_notebook_active_v1';
+    const STORAGE_KEY_CONFIG = 'gh_notebook_config_v1';
+
+    let notes = [];
+    let activeNoteId = null;
+    let syncTimer = null;
+    let isSyncing = false;
+
+    // 默认配置
+    let config = {
+        owner: '',
+        repo: '',
+        branch: 'main',
+        token: '',
+        ext: '.txt',
+        autoBackup: true
+    };
+
+    // 初始化加载
+    window.addEventListener('DOMContentLoaded', () => {
+        loadConfig();
+        loadNotes();
+        renderNoteList();
+        selectNote(activeNoteId);
+        updateCloudBadge();
+
+        // 监听文本输入：毫秒级本地保存 + 3秒防抖自动云端同步
+        const editor = document.getElementById('noteContent');
+        editor.addEventListener('input', () => {
+            const note = getCurrentNote();
+            if (!note) return;
+
+            note.content = editor.value;
+            note.updatedAt = Date.now();
+            saveNotesToLocal();
+            updateStats();
+
+            // 触发本地已保存提示
+            setLocalStatus('本地已实时存档', 'saved');
+
+            // 重置云端同步倒计时（停顿3秒后自动同步）
+            if (isConfigured()) {
+                setCloudStatus('等待输入停顿后同步...', 'syncing');
+                clearTimeout(syncTimer);
+                syncTimer = setTimeout(() => {
+                    syncToGitHub(note, false);
+                }, 3000);
+            }
+        });
+
+        // 页面关闭/刷新前最后一次强制保存本地
+        window.addEventListener('beforeunload', () => {
+            saveNotesToLocal();
+        });
+    });
+
+    function loadConfig() {
+        const saved = localStorage.getItem(STORAGE_KEY_CONFIG);
+        if (saved) {
+            try {
+                config = { ...config, ...JSON.parse(saved) };
+            } catch (e) {}
+        }
+    }
+
+    function isConfigured() {
+        return config.owner && config.repo && config.token;
+    }
+
+    function loadNotes() {
+        const saved = localStorage.getItem(STORAGE_KEY_NOTES);
+        if (saved) {
+            try {
+                notes = JSON.parse(saved);
+            } catch (e) {
+                notes = [];
+            }
+        }
+        if (notes.length === 0) {
+            const defaultNote = {
+                id: 'note_' + Date.now(),
+                title: '日常随手记',
+                content: '',
+                updatedAt: Date.now()
+            };
+            notes.push(defaultNote);
+            saveNotesToLocal();
+        }
+        activeNoteId = localStorage.getItem(STORAGE_KEY_ACTIVE) || notes[0].id;
+        if (!notes.find(n => n.id === activeNoteId)) {
+            activeNoteId = notes[0].id;
+        }
+    }
+
+    function saveNotesToLocal() {
+        localStorage.setItem(STORAGE_KEY_NOTES, JSON.stringify(notes));
+        localStorage.setItem(STORAGE_KEY_ACTIVE, activeNoteId);
+    }
+
+    function getCurrentNote() {
+        return notes.find(n => n.id === activeNoteId);
+    }
+
+    function renderNoteList() {
+        const listEl = document.getElementById('noteList');
+        listEl.innerHTML = '';
+        notes.forEach(note => {
+            const div = document.createElement('div');
+            div.className = 'note-item' + (note.id === activeNoteId ? ' active' : '');
+            div.onclick = () => selectNote(note.id);
+
+            const titleSpan = document.createElement('span');
+            titleSpan.textContent = note.title || '未命名笔记';
+            titleSpan.style.overflow = 'hidden';
+            titleSpan.style.textOverflow = 'ellipsis';
+            titleSpan.style.whiteSpace = 'nowrap';
+
+            const delBtn = document.createElement('span');
+            delBtn.className = 'del-btn';
+            delBtn.textContent = '删除';
+            delBtn.onclick = (e) => {
+                e.stopPropagation();
+                deleteNote(note.id);
+            };
+
+            div.appendChild(titleSpan);
+            if (notes.length > 1) {
+                div.appendChild(delBtn);
+            }
+            listEl.appendChild(div);
+        });
+    }
+
+    function selectNote(id) {
+        activeNoteId = id;
+        localStorage.setItem(STORAGE_KEY_ACTIVE, activeNoteId);
+        const note = getCurrentNote();
+        if (note) {
+            document.getElementById('noteTitle').value = note.title;
+            document.getElementById('noteContent').value = note.content;
+            updateStats();
+        }
+        renderNoteList();
+    }
+
+    function createNewNote() {
+        const name = prompt('请输入新笔记本名称（将自动作为云端文件名）：', '新建笔记_' + (notes.length + 1));
+        if (!name || !name.trim()) return;
+        const cleanName = name.trim().replace(/[\\/:*?"<>|]/g, '_');
+        const newNote = {
+            id: 'note_' + Date.now(),
+            title: cleanName,
+            content: '',
+            updatedAt: Date.now()
+        };
+        notes.unshift(newNote);
+        saveNotesToLocal();
+        selectNote(newNote.id);
+    }
+
+    function deleteNote(id) {
+        if (notes.length <= 1) {
+            alert('至少保留一个笔记本！');
+            return;
+        }
+        const target = notes.find(n => n.id === id);
+        if (!confirm(`确定要从本地列表中移除《${target.title}》吗？\n（注意：GitHub 私有仓库中已备份的文件不会被删除）`)) {
+            return;
+        }
+        notes = notes.filter(n => n.id !== id);
+        if (activeNoteId === id) {
+            activeNoteId = notes[0].id;
+        }
+        saveNotesToLocal();
+        selectNote(activeNoteId);
+    }
+
+    function handleTitleChange() {
+        const note = getCurrentNote();
+        if (!note) return;
+        const raw = document.getElementById('noteTitle').value.trim();
+        note.title = raw.replace(/[\\/:*?"<>|]/g, '_') || '未命名笔记';
+        saveNotesToLocal();
+        renderNoteList();
+    }
+
+    function updateStats() {
+        const text = document.getElementById('noteContent').value;
+        const chars = text.length;
+        const lines = text === '' ? 1 : text.split('\n').length;
+        document.getElementById('wordCount').textContent = `字数: ${chars} | 行数: ${lines}`;
+    }
+
+    function setLocalStatus(text, type) {
+        const el = document.getElementById('localStatus');
+        el.textContent = text;
+        el.className = 'badge ' + type;
+    }
+
+    function setCloudStatus(text, type) {
+        const el = document.getElementById('cloudStatus');
+        el.textContent = text;
+        el.className = 'badge ' + type;
+    }
+
+    function updateCloudBadge() {
+        if (isConfigured()) {
+            setCloudStatus(`已连接: ${config.owner}/${config.repo}`, 'saved');
+        } else {
+            setCloudStatus('云端未配置 (点击右上角设置)', '');
+        }
+    }
+
+    // UTF-8 字符串转 Base64（解决中文乱码）
+    function utf8ToBase64(str) {
+        const bytes = new TextEncoder().encode(str);
+        let binString = '';
+        for (let i = 0; i < bytes.byteLength; i++) {
+            binString += String.fromCharCode(bytes[i]);
+        }
+        return btoa(binString);
+    }
+
+    // 格式化当前时间戳 YYYYMMDD_HHMMSS
+    function getTimestampStr() {
+        const now = new Date();
+        const pad = (n) => String(n).padStart(2, '0');
+        return `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
+    }
+
+    // 格式化时间 HH:MM:SS
+    function getTimeStr() {
+        const now = new Date();
+        const pad = (n) => String(n).padStart(2, '0');
+        return `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+    }
+
+    // 推送单个文件到 GitHub API
+    async function putFileToGitHub(filePath, content, commitMessage) {
+        const apiUrl = `https://api.github.com/repos/${encodeURIComponent(config.owner)}/${encodeURIComponent(config.repo)}/contents/${filePath.split('/').map(encodeURIComponent).join('/')}`;
+        const headers = {
+            'Authorization': `Bearer ${config.token}`,
+            'Accept': 'application/vnd.github.v3+json',
+            'Content-Type': 'application/json'
+        };
+
+        // 1. 先查询文件是否已存在以获取 sha
+        let sha = null;
+        const getRes = await fetch(`${apiUrl}?ref=${encodeURIComponent(config.branch)}`, { headers });
+        if (getRes.ok) {
+            const data = await getRes.json();
+            sha = data.sha;
+        } else if (getRes.status !== 404) {
+            const errData = await getRes.json().catch(() => ({}));
+            throw new Error(errData.message || `HTTP ${getRes.status}`);
+        }
+
+        // 2. 创建或更新文件
+        const body = {
+            message: commitMessage,
+            content: utf8ToBase64(content),
+            branch: config.branch
+        };
+        if (sha) {
+            body.sha = sha;
+        }
+
+        const putRes = await fetch(apiUrl, {
+            method: 'PUT',
+            headers,
+            body: JSON.stringify(body)
+        });
+
+        if (!putRes.ok) {
+            const errData = await putRes.json().catch(() => ({}));
+            throw new Error(errData.message || `写入失败 HTTP ${putRes.status}`);
+        }
+        return await putRes.json();
+    }
+
+    // 执行云端同步（主文件 + 可选历史快照备份）
+    async function syncToGitHub(note, isManual = false) {
+        if (!isConfigured()) {
+            if (isManual) openSettings();
+            return;
+        }
+        if (isSyncing) return;
+        isSyncing = true;
+
+        const safeTitle = (note.title || '未命名笔记').replace(/[\\/:*?"<>|]/g, '_');
+        const mainFileName = `${safeTitle}${config.ext}`;
+        const timeStr = getTimeStr();
+
+        setCloudStatus('正在同步至私有仓库...', 'syncing');
+
+        try {
+            // 1. 更新最新主文件
+            await putFileToGitHub(
+                mainFileName,
+                note.content,
+                `Auto-save: ${mainFileName} (${timeStr})`
+            );
+
+            // 2. 如果开启了防删快照，额外生成一份独立时间戳备份文件
+            let backupMsg = '';
+            if (config.autoBackup && note.content.trim().length > 0) {
+                const ts = getTimestampStr();
+                const backupPath = `backup/${safeTitle}_${ts}${config.ext}`;
+                await putFileToGitHub(
+                    backupPath,
+                    note.content,
+                    `Backup snapshot: ${backupPath}`
+                );
+                backupMsg = ` + 独立备份`;
+            }
+
+            setCloudStatus(`云端已同步 (${timeStr})`, 'saved');
+            document.getElementById('lastBackupTime').textContent = `上次云端存档: ${timeStr} (${mainFileName}${backupMsg})`;
+        } catch (err) {
+            console.error(err);
+            setCloudStatus(`同步失败: ${err.message}`, 'error');
+            if (isManual) {
+                alert(`同步到 GitHub 失败：\n${err.message}\n\n请检查仓库名、分支名或 Token 权限是否正确。`);
+            }
+        } finally {
+            isSyncing = false;
+        }
+    }
+
+    // 手动立即同步
+    function manualSync() {
+        clearTimeout(syncTimer);
+        const note = getCurrentNote();
+        if (note) {
+            syncToGitHub(note, true);
+        }
+    }
+
+    // 一键导出为本地实体文件下载
+    function exportLocalFile() {
+        const note = getCurrentNote();
+        if (!note) return;
+        const safeTitle = (note.title || '未命名笔记').replace(/[\\/:*?"<>|]/g, '_');
+        const fileName = `${safeTitle}_${getTimestampStr()}${config.ext}`;
+        const blob = new Blob([note.content], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+    }
+
+    // 设置弹窗控制
+    function openSettings() {
+        document.getElementById('cfgOwner').value = config.owner;
+        document.getElementById('cfgRepo').value = config.repo;
+        document.getElementById('cfgBranch').value = config.branch || 'main';
+        document.getElementById('cfgToken').value = config.token;
+        document.getElementById('cfgExt').value = config.ext || '.txt';
+        document.getElementById('cfgAutoBackup').checked = config.autoBackup !== false;
+        document.getElementById('settingsModal').classList.add('show');
+    }
+
+    function closeSettings() {
+        document.getElementById('settingsModal').classList.remove('show');
+    }
+
+    function saveSettings() {
+        config.owner = document.getElementById('cfgOwner').value.trim();
+        config.repo = document.getElementById('cfgRepo').value.trim();
+        config.branch = document.getElementById('cfgBranch').value.trim() || 'main';
+        config.token = document.getElementById('cfgToken').value.trim();
+        config.ext = document.getElementById('cfgExt').value;
+        config.autoBackup = document.getElementById('cfgAutoBackup').checked;
+
+        localStorage.setItem(STORAGE_KEY_CONFIG, JSON.stringify(config));
+        updateCloudBadge();
+        closeSettings();
+
+        if (isConfigured()) {
+            manualSync();
+        }
+    }
+</script>
+
+</body>
+</html>

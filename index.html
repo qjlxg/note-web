@@ -816,21 +816,78 @@
         selectNote(newNote.id);
     }
 
-    function deleteNote(id) {
+    // 删除仓库根目录对应的同名主文件（保留 backup/ 下的历史快照）
+    async function deleteMainFileFromGitHub(title) {
+        if (!isConfigured()) return;
+        const safeTitle = sanitizeFileName(title) || '未命名笔记';
+        const candidates = Array.from(new Set([`${safeTitle}${config.ext}`, `${safeTitle}.txt`, `${safeTitle}.md`]));
+        let deletedAny = false;
+
+        for (const fileName of candidates) {
+            const apiUrl = `https://api.github.com/repos/${encodeURIComponent(config.owner)}/${encodeURIComponent(config.repo)}/contents/${encodeURIComponent(fileName)}`;
+            const headers = getGitHubHeaders();
+
+            const getRes = await fetch(`${apiUrl}?ref=${encodeURIComponent(config.branch)}`, { headers });
+            if (getRes.status === 404) {
+                continue;
+            }
+            if (!getRes.ok) {
+                const errData = await getRes.json().catch(() => ({}));
+                throw new Error(errData.message || `查询主文件失败 HTTP ${getRes.status}`);
+            }
+
+            const fileData = await getRes.json();
+            const delRes = await fetch(apiUrl, {
+                method: 'DELETE',
+                headers,
+                body: JSON.stringify({
+                    message: `Delete main note: ${fileName} (keep backup/)`,
+                    sha: fileData.sha,
+                    branch: config.branch
+                })
+            });
+
+            if (!delRes.ok) {
+                const errData = await delRes.json().catch(() => ({}));
+                throw new Error(errData.message || `删除主文件失败 HTTP ${delRes.status}`);
+            }
+            deletedAny = true;
+        }
+        return deletedAny;
+    }
+
+    async function deleteNote(id) {
         if (notes.length <= 1) {
             alert('至少保留一个笔记本！');
             return;
         }
         const target = notes.find(n => n.id === id);
-        if (!confirm(`确定要从本地列表中移除《${target.title}》吗？\n（注意：GitHub 私有仓库中已备份的文件不会被删除）`)) {
+        if (!target) return;
+        if (!confirm(`确定要删除《${target.title}》吗？\n（将移除本地列表并删除私有仓库中的同名主文件；backup/ 历史备份会继续保留）`)) {
             return;
         }
+
         notes = notes.filter(n => n.id !== id);
         if (activeNoteId === id) {
             activeNoteId = notes[0].id;
         }
         saveNotesToLocal();
         selectNote(activeNoteId);
+
+        if (isConfigured()) {
+            setCloudStatus('正在删除仓库主文件...', 'syncing');
+            try {
+                const deleted = await deleteMainFileFromGitHub(target.title);
+                setCloudStatus(
+                    deleted ? `已删主文件 (保留备份)` : `已连接: ${config.owner}/${config.repo}`,
+                    'saved'
+                );
+            } catch (err) {
+                console.error(err);
+                setCloudStatus(`删主文件失败: ${err.message}`, 'error');
+                alert(`本地已移除《${target.title}》，但删除仓库主文件时出错：\n${err.message}`);
+            }
+        }
     }
 
     function handleTitleChange() {

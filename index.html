@@ -397,7 +397,7 @@
     let syncTimer = null;
     let isSyncing = false;
 
-    // 默认配置
+    // 默认配置（公开仓库壳不写死 Token）
     let config = {
         owner: '',
         repo: '',
@@ -406,6 +406,10 @@
         ext: '.txt',
         autoBackup: true
     };
+
+    function sanitizeFileName(name) {
+        return String(name || '').replace(/[\\/:*?"<>|]/g, '_');
+    }
 
     // 初始化加载
     window.addEventListener('DOMContentLoaded', () => {
@@ -455,7 +459,7 @@
     }
 
     function isConfigured() {
-        return config.owner && config.repo && config.token;
+        return Boolean(config.owner && config.repo && config.token);
     }
 
     function loadNotes() {
@@ -535,9 +539,11 @@
     }
 
     function createNewNote() {
-        const name = prompt('请输入新笔记本名称（将自动作为云端文件名）：', '新建笔记_' + (notes.length + 1));
-        if (!name || !name.trim()) return;
-        const cleanName = name.trim().replace(/[\\/:*?"<>|]/g, '_');
+        const defaultTimeName = getTimestampStr();
+        const name = prompt('请输入新笔记本名称（直接点确定将使用当前时间命名，也可修改为自定义名称）：', defaultTimeName);
+        if (name === null) return;
+        const rawInput = name.trim() || defaultTimeName;
+        const cleanName = sanitizeFileName(rawInput) || defaultTimeName;
         const newNote = {
             id: 'note_' + Date.now(),
             title: cleanName,
@@ -570,7 +576,7 @@
         const note = getCurrentNote();
         if (!note) return;
         const raw = document.getElementById('noteTitle').value.trim();
-        note.title = raw.replace(/[\\/:*?"<>|]/g, '_') || '未命名笔记';
+        note.title = sanitizeFileName(raw) || '未命名笔记';
         saveNotesToLocal();
         renderNoteList();
     }
@@ -678,7 +684,7 @@
         if (isSyncing) return;
         isSyncing = true;
 
-        const safeTitle = (note.title || '未命名笔记').replace(/[\\/:*?"<>|]/g, '_');
+        const safeTitle = sanitizeFileName(note.title) || '未命名笔记';
         const mainFileName = `${safeTitle}${config.ext}`;
         const timeStr = getTimeStr();
 
@@ -702,7 +708,7 @@
                     note.content,
                     `Backup snapshot: ${backupPath}`
                 );
-                backupMsg = ` + 独立备份`;
+                backupMsg = ' + 独立备份';
             }
 
             setCloudStatus(`云端已同步 (${timeStr})`, 'saved');
@@ -731,7 +737,7 @@
     function exportLocalFile() {
         const note = getCurrentNote();
         if (!note) return;
-        const safeTitle = (note.title || '未命名笔记').replace(/[\\/:*?"<>|]/g, '_');
+        const safeTitle = sanitizeFileName(note.title) || '未命名笔记';
         const fileName = `${safeTitle}_${getTimestampStr()}${config.ext}`;
         const blob = new Blob([note.content], { type: 'text/plain;charset=utf-8' });
         const url = URL.createObjectURL(blob);

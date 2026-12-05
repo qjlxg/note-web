@@ -59,7 +59,6 @@
             overflow: hidden;
         }
 
-        /* 顶部导航栏 */
         header {
             min-height: 54px;
             background: var(--sidebar-bg);
@@ -117,6 +116,11 @@
         }
 
         button:hover { background: var(--active-bg); }
+        button:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+        button:disabled:hover { background: var(--hover-bg); }
         button.primary {
             background: var(--primary-color);
             color: #fff;
@@ -126,14 +130,12 @@
         button.danger { color: var(--danger-color); }
         button.danger:hover { background: rgba(207, 34, 46, 0.14); border-color: var(--danger-color); }
 
-        /* 主体工作区 */
         .workspace {
             display: flex;
             flex: 1;
             overflow: hidden;
         }
 
-        /* 左侧边栏 */
         .sidebar {
             width: 260px;
             background: var(--sidebar-bg);
@@ -231,7 +233,6 @@
         .note-item:hover .del-btn { opacity: 1; }
         .note-item .del-btn:hover { background: rgba(207, 34, 46, 0.14); }
 
-        /* 右侧编辑区 */
         .editor-container {
             flex: 1;
             display: flex;
@@ -301,7 +302,6 @@
             gap: 8px;
         }
 
-        /* 弹窗通用 */
         .modal-overlay {
             position: fixed;
             inset: 0;
@@ -399,7 +399,6 @@
             line-height: 1.6;
         }
 
-        /* 手机端自适应 */
         @media (max-width: 680px) {
             .workspace { flex-direction: column; }
             .sidebar {
@@ -444,7 +443,6 @@
 </header>
 
 <div class="workspace">
-    <!-- 左侧笔记列表 -->
     <aside class="sidebar">
         <div class="sidebar-header">
             <span style="font-size: 13px; font-weight: 600;">我的笔记本列表</span>
@@ -456,13 +454,14 @@
         <div class="note-list" id="noteList"></div>
     </aside>
 
-    <!-- 右侧编辑主界面 -->
     <main class="editor-container">
         <div class="editor-toolbar">
             <input type="text" id="noteTitle" class="title-input" placeholder="输入笔记名称（自动作为文件名）..." oninput="handleTitleChange()">
             <span id="lastBackupTime">尚未同步云端</span>
         </div>
         <div class="quick-tools">
+            <button id="undoBtn" onclick="undoEdit()" title="撤回到上一步内容" disabled>↩️ 撤回</button>
+            <button id="redoBtn" onclick="redoEdit()" title="恢复刚才撤回的内容" disabled>↪️ 重做</button>
             <button onclick="insertTimestampAtCursor()" title="在光标处插入当前时间">🕒 插入时间</button>
             <button onclick="copyAllContent()" title="复制当前正文到剪贴板">📋 复制全文</button>
             <button onclick="clearCurrentContent()" class="danger" title="清空当前正文">🧹 清空内容</button>
@@ -475,7 +474,6 @@
     </main>
 </div>
 
-<!-- GitHub 私有仓库配置弹窗 -->
 <div class="modal-overlay" id="settingsModal">
     <div class="modal">
         <h3>⚙️ GitHub 私有仓库同步设置</h3>
@@ -518,7 +516,6 @@
     </div>
 </div>
 
-<!-- 私有仓库文件列表弹窗 -->
 <div class="modal-overlay" id="repoFilesModal">
     <div class="modal">
         <h3>📂 私有仓库笔记文件列表</h3>
@@ -531,7 +528,6 @@
     </div>
 </div>
 
-<!-- 历史快照回溯弹窗 -->
 <div class="modal-overlay" id="historyModal">
     <div class="modal">
         <h3>🕰️ 历史备份快照 (backup/)</h3>
@@ -550,7 +546,6 @@
     </div>
 </div>
 
-<!-- 整库导出弹窗 -->
 <div class="modal-overlay" id="exportAllModal">
     <div class="modal">
         <h3>📦 整库打包导出</h3>
@@ -574,6 +569,8 @@
     const STORAGE_KEY_ACTIVE = 'gh_notebook_active_v4';
     const STORAGE_KEY_CONFIG = 'gh_notebook_config_v4';
     const STORAGE_KEY_THEME = 'gh_notebook_theme_v4';
+    const META_FILE_PATH = '.meta.json';
+    const MAX_HISTORY_STEPS = 80;
 
     let notes = [];
     let activeNoteId = null;
@@ -581,8 +578,8 @@
     let isSyncing = false;
     let selectedBackupPath = null;
     let selectedBackupContent = '';
+    const editHistoryMap = {};
 
-    // 公开仓库壳默认不写死 Token；如在本地/私有仓使用可填入默认配置
     let config = {
         owner: '',
         repo: '',
@@ -604,6 +601,81 @@
             .replace(/"/g, '&quot;');
     }
 
+    function ensureNoteHistory(note) {
+        if (!note) return null;
+        if (!editHistoryMap[note.id]) {
+            editHistoryMap[note.id] = {
+                stack: [note.content || ''],
+                index: 0
+            };
+        }
+        return editHistoryMap[note.id];
+    }
+
+    function recordEditSnapshot(note, newValue) {
+        const hist = ensureNoteHistory(note);
+        if (!hist) return;
+        if (hist.stack[hist.index] === newValue) {
+            updateUndoRedoButtons();
+            return;
+        }
+        hist.stack = hist.stack.slice(0, hist.index + 1);
+        hist.stack.push(newValue);
+        if (hist.stack.length > MAX_HISTORY_STEPS) {
+            hist.stack.shift();
+        }
+        hist.index = hist.stack.length - 1;
+        updateUndoRedoButtons();
+    }
+
+    function updateUndoRedoButtons() {
+        const undoBtn = document.getElementById('undoBtn');
+        const redoBtn = document.getElementById('redoBtn');
+        const note = getCurrentNote();
+        if (!undoBtn || !redoBtn || !note) return;
+        const hist = ensureNoteHistory(note);
+        undoBtn.disabled = !hist || hist.index <= 0;
+        redoBtn.disabled = !hist || hist.index >= hist.stack.length - 1;
+    }
+
+    function applyHistoryContent(note, contentValue, statusText) {
+        note.content = contentValue;
+        note.updatedAt = Date.now();
+        saveNotesToLocal();
+
+        const editor = document.getElementById('noteContent');
+        editor.value = contentValue;
+        updateStats();
+        updateUndoRedoButtons();
+        setLocalStatus(statusText, 'saved');
+
+        if (isConfigured()) {
+            setCloudStatus('等待输入停顿后同步...', 'syncing');
+            clearTimeout(syncTimer);
+            syncTimer = setTimeout(() => {
+                syncToGitHub(note, false);
+            }, 3000);
+        }
+    }
+
+    function undoEdit() {
+        const note = getCurrentNote();
+        if (!note) return;
+        const hist = ensureNoteHistory(note);
+        if (!hist || hist.index <= 0) return;
+        hist.index -= 1;
+        applyHistoryContent(note, hist.stack[hist.index], '已撤回上一步');
+    }
+
+    function redoEdit() {
+        const note = getCurrentNote();
+        if (!note) return;
+        const hist = ensureNoteHistory(note);
+        if (!hist || hist.index >= hist.stack.length - 1) return;
+        hist.index += 1;
+        applyHistoryContent(note, hist.stack[hist.index], '已恢复撤回内容');
+    }
+
     window.addEventListener('DOMContentLoaded', async () => {
         loadTheme();
         loadConfig();
@@ -619,6 +691,7 @@
 
             note.content = editor.value;
             note.updatedAt = Date.now();
+            recordEditSnapshot(note, editor.value);
             saveNotesToLocal();
             updateStats();
             setLocalStatus('本地已实时存档', 'saved');
@@ -636,7 +709,6 @@
             saveNotesToLocal();
         });
 
-        // 进入页面后自动从私有仓库拉取已有笔记
         if (isConfigured()) {
             await syncAllCloudNotesToLocal(false);
         }
@@ -692,6 +764,7 @@
         notes.forEach(n => {
             if (typeof n.starred !== 'boolean') n.starred = false;
             if (!n.updatedAt) n.updatedAt = Date.now();
+            ensureNoteHistory(n);
         });
 
         activeNoteId = localStorage.getItem(STORAGE_KEY_ACTIVE) || notes[0].id;
@@ -778,12 +851,61 @@
         });
     }
 
-    function toggleStar(id) {
+    async function syncStarMetaToCloud(silent = true) {
+        if (!isConfigured()) return;
+        const starredTitles = Array.from(new Set(
+            notes.filter(n => n.starred).map(n => sanitizeFileName(n.title) || '未命名笔记')
+        ));
+        const metaPayload = {
+            starredTitles,
+            updatedAt: new Date().toISOString()
+        };
+        try {
+            await putFileToGitHub(
+                META_FILE_PATH,
+                JSON.stringify(metaPayload, null, 2),
+                `Sync starred meta (${starredTitles.length} pinned)`
+            );
+            if (!silent) {
+                setCloudStatus(`已同步置顶 (${getTimeStr()})`, 'saved');
+            }
+        } catch (err) {
+            console.error('同步置顶元数据失败:', err);
+            if (!silent) {
+                setCloudStatus(`置顶同步失败: ${err.message}`, 'error');
+            }
+        }
+    }
+
+    async function pullAndApplyStarMetaFromCloud() {
+        if (!isConfigured()) return;
+        try {
+            const rawMeta = await fetchSingleFileContent(META_FILE_PATH);
+            const parsed = JSON.parse(rawMeta);
+            if (parsed && Array.isArray(parsed.starredTitles)) {
+                const pinnedSet = new Set(parsed.starredTitles.map(t => sanitizeFileName(t)));
+                notes.forEach(n => {
+                    const cleanTitle = sanitizeFileName(n.title) || '未命名笔记';
+                    n.starred = pinnedSet.has(cleanTitle);
+                });
+                saveNotesToLocal();
+                renderNoteList();
+            }
+        } catch (e) {
+            // 仓库首次尚无 .meta.json 时忽略
+        }
+    }
+
+    async function toggleStar(id) {
         const target = notes.find(n => n.id === id);
         if (!target) return;
         target.starred = !target.starred;
         saveNotesToLocal();
         renderNoteList();
+        if (isConfigured()) {
+            setCloudStatus('正在同步置顶状态...', 'syncing');
+            await syncStarMetaToCloud(false);
+        }
     }
 
     function selectNote(id) {
@@ -791,9 +913,11 @@
         localStorage.setItem(STORAGE_KEY_ACTIVE, activeNoteId);
         const note = getCurrentNote();
         if (note) {
+            ensureNoteHistory(note);
             document.getElementById('noteTitle').value = note.title;
             document.getElementById('noteContent').value = note.content;
             updateStats();
+            updateUndoRedoButtons();
         }
         renderNoteList();
     }
@@ -811,12 +935,12 @@
             starred: false,
             updatedAt: Date.now()
         };
+        ensureNoteHistory(newNote);
         notes.unshift(newNote);
         saveNotesToLocal();
         selectNote(newNote.id);
     }
 
-    // 删除仓库根目录对应的同名主文件（保留 backup/ 下的历史快照）
     async function deleteMainFileFromGitHub(title) {
         if (!isConfigured()) return;
         const safeTitle = sanitizeFileName(title) || '未命名笔记';
@@ -867,6 +991,8 @@
             return;
         }
 
+        const wasStarred = Boolean(target.starred);
+        delete editHistoryMap[id];
         notes = notes.filter(n => n.id !== id);
         if (activeNoteId === id) {
             activeNoteId = notes[0].id;
@@ -878,6 +1004,9 @@
             setCloudStatus('正在删除仓库主文件...', 'syncing');
             try {
                 const deleted = await deleteMainFileFromGitHub(target.title);
+                if (wasStarred) {
+                    await syncStarMetaToCloud(true);
+                }
                 setCloudStatus(
                     deleted ? `已删主文件 (保留备份)` : `已连接: ${config.owner}/${config.repo}`,
                     'saved'
@@ -907,7 +1036,6 @@
         document.getElementById('wordCount').textContent = `字数: ${chars} | 行数: ${lines}`;
     }
 
-    // 快捷工具：插入当前时间戳 YYYY-MM-DD HH:mm:ss
     function insertTimestampAtCursor() {
         const editor = document.getElementById('noteContent');
         const note = getCurrentNote();
@@ -926,7 +1054,6 @@
         editor.dispatchEvent(new Event('input'));
     }
 
-    // 快捷工具：复制全文
     async function copyAllContent() {
         const text = document.getElementById('noteContent').value;
         try {
@@ -940,7 +1067,6 @@
         }
     }
 
-    // 快捷工具：清空当前内容
     function clearCurrentContent() {
         const note = getCurrentNote();
         if (!note) return;
@@ -1033,7 +1159,6 @@
         return base64ToUtf8(data.content);
     }
 
-    // 进入自动拉取或手动全部同步私有仓库中的笔记到本地
     async function syncAllCloudNotesToLocal(showAlert = false) {
         if (!isConfigured()) {
             if (showAlert) openSettings();
@@ -1058,20 +1183,24 @@
                     if (existing.content !== cloudContent) {
                         existing.content = cloudContent;
                         existing.updatedAt = Date.now();
+                        recordEditSnapshot(existing, cloudContent);
                         importedCount++;
                     }
                 } else {
-                    notes.push({
+                    const created = {
                         id: 'note_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
                         title,
                         content: cloudContent,
                         starred: false,
                         updatedAt: Date.now()
-                    });
+                    };
+                    ensureNoteHistory(created);
+                    notes.push(created);
                     importedCount++;
                 }
             }
 
+            await pullAndApplyStarMetaFromCloud();
             saveNotesToLocal();
             renderNoteList();
             selectNote(activeNoteId);
@@ -1079,7 +1208,7 @@
             document.getElementById('lastBackupTime').textContent = `云端已同步 (${getTimeStr()})`;
 
             if (showAlert) {
-                alert(`云端拉取完成，共更新/导入 ${importedCount} 篇笔记。`);
+                alert(`云端拉取完成，共更新/导入 ${importedCount} 篇笔记（含置顶状态）。`);
             }
         } catch (err) {
             setCloudStatus(`拉取失败: ${err.message}`, 'error');
@@ -1089,7 +1218,6 @@
         }
     }
 
-    // 拉取当前笔记的最新云端版本
     async function pullCurrentNoteFromCloud() {
         if (!isConfigured()) {
             openSettings();
@@ -1115,9 +1243,12 @@
 
             note.content = content;
             note.updatedAt = Date.now();
+            recordEditSnapshot(note, content);
+            await pullAndApplyStarMetaFromCloud();
             saveNotesToLocal();
             document.getElementById('noteContent').value = content;
             updateStats();
+            updateUndoRedoButtons();
             setCloudStatus(`已拉取最新 (${getTimeStr()})`, 'saved');
         } catch (err) {
             setCloudStatus(`拉取失败: ${err.message}`, 'error');
@@ -1125,7 +1256,6 @@
         }
     }
 
-    // 打开私有仓库笔记文件列表弹窗
     async function openRepoFilesModal() {
         if (!isConfigured()) {
             openSettings();
@@ -1173,10 +1303,12 @@
                                 starred: false,
                                 updatedAt: Date.now()
                             };
+                            ensureNoteHistory(target);
                             notes.unshift(target);
                         } else {
                             target.content = text;
                             target.updatedAt = Date.now();
+                            recordEditSnapshot(target, text);
                         }
                         saveNotesToLocal();
                         selectNote(target.id);
@@ -1196,7 +1328,6 @@
         }
     }
 
-    // 打开当前笔记的历史备份快照弹窗
     async function openHistoryModal() {
         if (!isConfigured()) {
             openSettings();
@@ -1271,14 +1402,15 @@
 
         note.content = selectedBackupContent;
         note.updatedAt = Date.now();
+        recordEditSnapshot(note, selectedBackupContent);
         saveNotesToLocal();
         document.getElementById('noteContent').value = selectedBackupContent;
         updateStats();
+        updateUndoRedoButtons();
         setLocalStatus('已恢复历史快照并存本地', 'saved');
         closeModal('historyModal');
     }
 
-    // 推送单个文件到 GitHub API
     async function putFileToGitHub(filePath, content, commitMessage) {
         const apiUrl = `https://api.github.com/repos/${encodeURIComponent(config.owner)}/${encodeURIComponent(config.repo)}/contents/${filePath.split('/').map(encodeURIComponent).join('/')}`;
         const headers = getGitHubHeaders();
@@ -1347,6 +1479,8 @@
                 );
                 backupMsg = ' + 独立备份';
             }
+
+            await syncStarMetaToCloud(true);
 
             setCloudStatus(`云端已同步 (${timeStr})`, 'saved');
             document.getElementById('lastBackupTime').textContent = `上次云端存档: ${timeStr} (${mainFileName}${backupMsg})`;

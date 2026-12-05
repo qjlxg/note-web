@@ -20,6 +20,13 @@
             --success-color: #1a7f37;
             --danger-color: #cf222e;
             --accent-bg: #eef6ff;
+            --weekend-bg: #fff6ed;
+            --weekend-border: #f3c69f;
+            --weekend-text: #c2410c;
+            --holiday-badge-bg: #fee2e2;
+            --holiday-badge-text: #b91c1c;
+            --jieqi-badge-bg: #fef3c7;
+            --jieqi-badge-text: #b45309;
         }
 
         body.dark {
@@ -37,6 +44,13 @@
             --success-color: #3fb950;
             --danger-color: #f85149;
             --accent-bg: #162438;
+            --weekend-bg: #2b1d14;
+            --weekend-border: #6e4428;
+            --weekend-text: #fb923c;
+            --holiday-badge-bg: rgba(248, 81, 73, 0.2);
+            --holiday-badge-text: #ff7b72;
+            --jieqi-badge-bg: rgba(210, 153, 34, 0.22);
+            --jieqi-badge-text: #e3b341;
         }
 
         * {
@@ -279,14 +293,40 @@
             font-weight: 700;
         }
 
+        .cal-legend {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .legend-dot {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 3px;
+            margin-right: 4px;
+            vertical-align: middle;
+        }
+
         .cal-weekdays {
             display: grid;
             grid-template-columns: repeat(7, 1fr);
             gap: 6px;
             text-align: center;
             font-size: 12px;
-            font-weight: 600;
+            font-weight: 700;
             color: var(--text-muted);
+        }
+
+        .cal-weekdays .wk-highlight {
+            color: var(--weekend-text);
+            background: var(--weekend-bg);
+            border: 1px solid var(--weekend-border);
+            border-radius: 6px;
+            padding: 4px 0;
         }
 
         .cal-days {
@@ -296,7 +336,7 @@
         }
 
         .cal-cell {
-            min-height: 74px;
+            min-height: 78px;
             border: 1px solid var(--border-soft);
             border-radius: 8px;
             background: var(--sub-bg);
@@ -304,8 +344,19 @@
             display: flex;
             flex-direction: column;
             justify-content: space-between;
+            gap: 4px;
             cursor: pointer;
             transition: all 0.12s;
+        }
+
+        .cal-cell.is-weekend {
+            background: var(--weekend-bg);
+            border-color: var(--weekend-border);
+        }
+
+        .cal-cell.is-weekend .cal-solar-num,
+        .cal-cell.is-weekend .cal-wk-tag {
+            color: var(--weekend-text);
         }
 
         .cal-cell:hover {
@@ -340,7 +391,14 @@
 
         .cal-wk-tag {
             font-size: 10px;
+            font-weight: 600;
             color: var(--text-muted);
+        }
+
+        .cal-bottom-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
         }
 
         .cal-lunar-sub {
@@ -354,15 +412,20 @@
         .cal-fest-badge {
             font-size: 10px;
             padding: 1px 5px;
-            border-radius: 6px;
-            background: rgba(9, 105, 218, 0.14);
-            color: var(--primary-color);
-            font-weight: 600;
+            border-radius: 5px;
+            background: var(--holiday-badge-bg);
+            color: var(--holiday-badge-text);
+            font-weight: 700;
             overflow: hidden;
             text-overflow: ellipsis;
             white-space: nowrap;
             display: inline-block;
             max-width: 100%;
+        }
+
+        .cal-fest-badge.is-jieqi {
+            background: var(--jieqi-badge-bg);
+            color: var(--jieqi-badge-text);
         }
 
         .card-title {
@@ -456,7 +519,7 @@
                 width: 110px;
             }
             .cal-cell {
-                min-height: 62px;
+                min-height: 66px;
                 padding: 4px;
             }
         }
@@ -525,7 +588,7 @@
         </div>
     </section>
 
-    <!-- 1. 万年历月历（替换原时间戳互转） -->
+    <!-- 1. 万年历月历 -->
     <section id="panelMonthCal" class="tab-panel">
         <div class="card">
             <div class="cal-header-bar">
@@ -535,17 +598,21 @@
                     <button onclick="changeMonth(1)">下一月 ▶</button>
                     <button class="primary" onclick="jumpToTodayMonth()">回到今天</button>
                 </div>
-                <span class="hint">点击任意日期格子查看公历、周几、农历与节日/节气</span>
+                <div class="cal-legend">
+                    <span><i class="legend-dot" style="background: var(--weekend-bg); border: 1px solid var(--weekend-border);"></i>周六/周日</span>
+                    <span><i class="legend-dot" style="background: var(--holiday-badge-bg);"></i>节假日</span>
+                    <span><i class="legend-dot" style="background: var(--jieqi-badge-bg);"></i>24节气</span>
+                </div>
             </div>
 
             <div class="cal-weekdays">
-                <div>周日</div>
+                <div class="wk-highlight">周日</div>
                 <div>周一</div>
                 <div>周二</div>
                 <div>周三</div>
                 <div>周四</div>
                 <div>周五</div>
-                <div>周六</div>
+                <div class="wk-highlight">周六</div>
             </div>
 
             <div id="calDaysGrid" class="cal-days"></div>
@@ -696,7 +763,7 @@
     ];
 
     let viewYear = new Date().getFullYear();
-    let viewMonth = new Date().getMonth(); // 0-11
+    let viewMonth = new Date().getMonth();
     let selectedYmd = formatDateYmd(new Date());
 
     function pad2(n) {
@@ -726,6 +793,17 @@
         return Number.isNaN(d.getTime()) ? null : d;
     }
 
+    function numToChineseLunarDay(num) {
+        const cnDigits = ['日', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
+        if (num === 10) return '初十';
+        if (num === 20) return '二十';
+        if (num === 30) return '三十';
+        if (num < 10) return '初' + cnDigits[num];
+        if (num < 20) return '十' + cnDigits[num - 10];
+        if (num < 30) return '廿' + cnDigits[num - 20];
+        return String(num);
+    }
+
     function getLunarText(dateObj) {
         try {
             const fmt = new Intl.DateTimeFormat('zh-CN-u-ca-chinese', {
@@ -739,37 +817,39 @@
         }
     }
 
-    function getLunarShortDay(dateObj) {
+    function getLunarDayLabel(dateObj) {
         try {
             const fmt = new Intl.DateTimeFormat('zh-CN-u-ca-chinese', {
-                month: 'short',
+                month: 'long',
                 day: 'numeric'
             });
             const parts = fmt.formatToParts(dateObj);
-            const dayPart = parts.find(p => p.type === 'day');
-            const monthPart = parts.find(p => p.type === 'month');
-            if (dayPart && (dayPart.value === '初一' || dayPart.value === '一')) {
-                return monthPart ? monthPart.value : dayPart.value;
+            const monthVal = parts.find(p => p.type === 'month')?.value || '';
+            const dayVal = parts.find(p => p.type === 'day')?.value || '';
+            const dayNum = Number(dayVal);
+            const dayText = Number.isFinite(dayNum) && dayNum > 0 ? numToChineseLunarDay(dayNum) : dayVal;
+            if (dayText === '初一') {
+                return monthVal || '初一';
             }
-            return dayPart ? dayPart.value : fmt.format(dateObj);
+            return dayText;
         } catch (e) {
             return '';
         }
     }
 
-    function getHolidayNamesOnDate(ymdStr) {
-        const names = [];
+    function getEventsOnDate(ymdStr) {
+        const list = [];
         BUILTIN_EVENTS.forEach(ev => {
-            if (ev.date === ymdStr && !names.includes(ev.name)) {
-                names.push(ev.name);
+            if (ev.date === ymdStr && !list.some(x => x.name === ev.name)) {
+                list.push(ev);
             }
         });
         loadCustomCountdowns().forEach(ev => {
-            if (ev.date === ymdStr && !names.includes(ev.name)) {
-                names.push(ev.name);
+            if (ev.date === ymdStr && !list.some(x => x.name === ev.name)) {
+                list.push(ev);
             }
         });
-        return names;
+        return list;
     }
 
     function loadCustomCountdowns() {
@@ -956,13 +1036,15 @@
         const relText = diffDays === 0
             ? '今天'
             : (diffDays > 0 ? `距离今天还有 ${diffDays} 天` : `距今天已过去 ${Math.abs(diffDays)} 天`);
-        const festNames = getHolidayNamesOnDate(formatDateYmd(d));
+        const events = getEventsOnDate(formatDateYmd(d));
+        const wkDay = d.getDay();
+        const weekendNote = (wkDay === 0 || wkDay === 6) ? '（周末）' : '（工作日）';
 
         document.getElementById('selectedDayDetail').textContent = [
             `公历日期: ${formatDateChinese(d)} (${formatDateYmd(d)})`,
-            `周几/星期: ${WEEKDAYS[d.getDay()]} (${SHORT_WEEKDAYS[d.getDay()]})`,
-            `农历信息: ${getLunarText(d)}`,
-            `节日/节气: ${festNames.length ? festNames.join('、') : '无特殊标注'}`,
+            `周几/星期: ${WEEKDAYS[wkDay]} (${SHORT_WEEKDAYS[wkDay]}) ${weekendNote}`,
+            `农历信息: ${getLunarText(d)} · 农历日名：${getLunarDayLabel(d)}`,
+            `节日/节气: ${events.length ? events.map(e => e.name).join('、') : '无特殊标注'}`,
             `相对今天: ${relText}`
         ].join('\n');
     }
@@ -973,37 +1055,48 @@
         document.getElementById('calMonthTitle').textContent = `${viewYear}年${pad2(viewMonth + 1)}月`;
 
         const firstOfMonth = new Date(viewYear, viewMonth, 1);
-        const startWeekday = firstOfMonth.getDay(); // 0=Sun
+        const startWeekday = firstOfMonth.getDay();
         const startDate = new Date(viewYear, viewMonth, 1 - startWeekday);
 
         const cells = [];
         for (let i = 0; i < 42; i++) {
             const cur = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate() + i);
             const ymd = formatDateYmd(cur);
+            const wk = cur.getDay();
+            const isWeekend = (wk === 0 || wk === 6);
             const isOtherMonth = cur.getMonth() !== viewMonth;
             const isToday = ymd === todayYmd;
             const isSelected = ymd === selectedYmd;
-            const festNames = getHolidayNamesOnDate(ymd);
-            const lunarShort = getLunarShortDay(cur);
+            const events = getEventsOnDate(ymd);
+            const lunarLabel = getLunarDayLabel(cur);
 
             const cls = [
                 'cal-cell',
+                isWeekend ? 'is-weekend' : '',
                 isOtherMonth ? 'other-month' : '',
                 isToday ? 'is-today' : '',
                 isSelected ? 'is-selected' : ''
             ].filter(Boolean).join(' ');
 
-            const festHtml = festNames.length > 0
-                ? `<span class="cal-fest-badge" title="${festNames.join(' / ')}">${festNames[0]}</span>`
-                : `<span class="cal-lunar-sub">${lunarShort}</span>`;
+            let bottomHtml = '';
+            if (events.length > 0) {
+                const topEv = events[0];
+                const badgeCls = topEv.kind === 'jieqi' ? 'cal-fest-badge is-jieqi' : 'cal-fest-badge';
+                bottomHtml = `
+                    <span class="${badgeCls}" title="${events.map(e => e.name).join(' / ')}">${topEv.name}</span>
+                    <span class="cal-lunar-sub">${lunarLabel}</span>
+                `;
+            } else {
+                bottomHtml = `<span class="cal-lunar-sub">${lunarLabel}</span>`;
+            }
 
             cells.push(`
                 <div class="${cls}" onclick="selectCalendarDay('${ymd}')">
                     <div class="cal-top-row">
                         <span class="cal-solar-num">${cur.getDate()}</span>
-                        <span class="cal-wk-tag">${SHORT_WEEKDAYS[cur.getDay()]}</span>
+                        <span class="cal-wk-tag">${SHORT_WEEKDAYS[wk]}</span>
                     </div>
-                    <div>${festHtml}</div>
+                    <div class="cal-bottom-stack">${bottomHtml}</div>
                 </div>
             `);
         }

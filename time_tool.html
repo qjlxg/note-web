@@ -3,14 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>极简时间工具集 (万年历节日倒计时 / 万年历月历 / 日期间隔 / 周期与快捷格式)</title>
+    <title>极简时间工具集（官方节假日同步 · 极简配色）</title>
     <style>
         :root {
             --bg-color: #f4f5f7;
             --panel-bg: #ffffff;
             --sub-bg: #fafbfc;
             --hover-bg: #f0f3f6;
-            --active-bg: #ddf4ff;
+            --active-bg: #e8f0fe;
             --text-main: #1f2328;
             --text-muted: #656d76;
             --border-color: #d0d7de;
@@ -20,13 +20,29 @@
             --success-color: #1a7f37;
             --danger-color: #cf222e;
             --accent-bg: #eef6ff;
-            --weekend-bg: #fff6ed;
-            --weekend-border: #f3c69f;
-            --weekend-text: #c2410c;
-            --holiday-badge-bg: #fee2e2;
+
+            /* 极简周末：几乎无填充，只靠边框+文字 */
+            --weekend-bg: transparent;
+            --weekend-border: #c9d1d9;
+            --weekend-text: #57606a;
+
+            /* 真正休息日（含调休放假） */
+            --rest-bg: #fff8f0;
+            --rest-border: #f0c9a0;
+            --rest-text: #9a3412;
+
+            /* 调休上班日 */
+            --work-bg: #f6f8fa;
+            --work-border: #afb8c1;
+            --work-text: #57606a;
+
+            /* 节日/节气徽章改为细边框 */
+            --holiday-badge-bg: transparent;
             --holiday-badge-text: #b91c1c;
-            --jieqi-badge-bg: #fef3c7;
+            --holiday-badge-border: #fca5a5;
+            --jieqi-badge-bg: transparent;
             --jieqi-badge-text: #b45309;
+            --jieqi-badge-border: #fcd34d;
         }
 
         body.dark {
@@ -44,20 +60,28 @@
             --success-color: #3fb950;
             --danger-color: #f85149;
             --accent-bg: #162438;
-            --weekend-bg: #2b1d14;
-            --weekend-border: #6e4428;
-            --weekend-text: #fb923c;
-            --holiday-badge-bg: rgba(248, 81, 73, 0.2);
+
+            --weekend-bg: transparent;
+            --weekend-border: #484f58;
+            --weekend-text: #8b949e;
+
+            --rest-bg: #2a1f14;
+            --rest-border: #9a5b2f;
+            --rest-text: #fb923c;
+
+            --work-bg: #161b22;
+            --work-border: #484f58;
+            --work-text: #8b949e;
+
+            --holiday-badge-bg: transparent;
             --holiday-badge-text: #ff7b72;
-            --jieqi-badge-bg: rgba(210, 153, 34, 0.22);
+            --holiday-badge-border: #f85149;
+            --jieqi-badge-bg: transparent;
             --jieqi-badge-text: #e3b341;
+            --jieqi-badge-border: #d29922;
         }
 
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
 
         body {
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
@@ -122,9 +146,7 @@
             transition: all 0.15s;
         }
 
-        button:hover {
-            background: var(--active-bg);
-        }
+        button:hover { background: var(--active-bg); }
 
         button.primary {
             background: var(--primary-color);
@@ -133,9 +155,7 @@
             font-weight: 600;
         }
 
-        button.primary:hover {
-            background: var(--primary-hover);
-        }
+        button.primary:hover { background: var(--primary-hover); }
 
         button.active-tab {
             background: var(--primary-color);
@@ -155,15 +175,8 @@
             margin: 0 auto;
         }
 
-        .tab-panel {
-            display: none;
-            flex-direction: column;
-            gap: 14px;
-        }
-
-        .tab-panel.show {
-            display: flex;
-        }
+        .tab-panel { display: none; flex-direction: column; gap: 14px; }
+        .tab-panel.show { display: flex; }
 
         .grid-2 {
             display: grid;
@@ -199,15 +212,8 @@
             flex-wrap: wrap;
         }
 
-        .almanac-date {
-            font-size: 16px;
-            font-weight: 700;
-        }
-
-        .almanac-lunar {
-            font-size: 13px;
-            color: var(--text-muted);
-        }
+        .almanac-date { font-size: 16px; font-weight: 700; }
+        .almanac-lunar { font-size: 13px; color: var(--text-muted); }
 
         .nearest-box {
             background: var(--panel-bg);
@@ -222,10 +228,7 @@
             font-size: 13px;
         }
 
-        .cd-pill {
-            font-weight: 700;
-            color: var(--primary-color);
-        }
+        .cd-pill { font-weight: 700; color: var(--primary-color); }
 
         .holiday-grid {
             display: grid;
@@ -262,17 +265,8 @@
             font-weight: 500;
         }
 
-        .holiday-meta {
-            font-size: 12px;
-            color: var(--text-muted);
-        }
-
-        .holiday-timer {
-            font-size: 12px;
-            font-weight: 600;
-            color: var(--primary-color);
-            margin-top: 2px;
-        }
+        .holiday-meta { font-size: 12px; color: var(--text-muted); }
+        .holiday-timer { font-size: 12px; font-weight: 600; color: var(--primary-color); margin-top: 2px; }
 
         .del-custom-btn {
             padding: 2px 6px;
@@ -288,10 +282,7 @@
             flex-wrap: wrap;
         }
 
-        .cal-month-title {
-            font-size: 15px;
-            font-weight: 700;
-        }
+        .cal-month-title { font-size: 15px; font-weight: 700; }
 
         .cal-legend {
             display: flex;
@@ -309,6 +300,7 @@
             border-radius: 3px;
             margin-right: 4px;
             vertical-align: middle;
+            border: 1px solid currentColor;
         }
 
         .cal-weekdays {
@@ -323,7 +315,6 @@
 
         .cal-weekdays .wk-highlight {
             color: var(--weekend-text);
-            background: var(--weekend-bg);
             border: 1px solid var(--weekend-border);
             border-radius: 6px;
             padding: 4px 0;
@@ -349,14 +340,34 @@
             transition: all 0.12s;
         }
 
+        /* 周末：极简，仅边框与文字 */
         .cal-cell.is-weekend {
             background: var(--weekend-bg);
             border-color: var(--weekend-border);
         }
-
         .cal-cell.is-weekend .cal-solar-num,
         .cal-cell.is-weekend .cal-wk-tag {
             color: var(--weekend-text);
+            font-weight: 600;
+        }
+
+        /* 真正休息日 */
+        .cal-cell.is-rest {
+            background: var(--rest-bg);
+            border-color: var(--rest-border);
+        }
+        .cal-cell.is-rest .cal-solar-num {
+            color: var(--rest-text);
+            font-weight: 700;
+        }
+
+        /* 调休上班日 */
+        .cal-cell.is-work {
+            background: var(--work-bg);
+            border-color: var(--work-border);
+        }
+        .cal-cell.is-work .cal-solar-num {
+            color: var(--work-text);
         }
 
         .cal-cell:hover {
@@ -364,15 +375,11 @@
             background: var(--hover-bg);
         }
 
-        .cal-cell.other-month {
-            opacity: 0.45;
-        }
-
+        .cal-cell.other-month { opacity: 0.45; }
         .cal-cell.is-today {
             border-color: var(--primary-color);
             background: var(--active-bg);
         }
-
         .cal-cell.is-selected {
             outline: 2px solid var(--primary-color);
         }
@@ -384,16 +391,8 @@
             gap: 4px;
         }
 
-        .cal-solar-num {
-            font-size: 14px;
-            font-weight: 700;
-        }
-
-        .cal-wk-tag {
-            font-size: 10px;
-            font-weight: 600;
-            color: var(--text-muted);
-        }
+        .cal-solar-num { font-size: 14px; font-weight: 700; }
+        .cal-wk-tag { font-size: 10px; font-weight: 600; color: var(--text-muted); }
 
         .cal-bottom-stack {
             display: flex;
@@ -415,6 +414,7 @@
             border-radius: 5px;
             background: var(--holiday-badge-bg);
             color: var(--holiday-badge-text);
+            border: 1px solid var(--holiday-badge-border);
             font-weight: 700;
             overflow: hidden;
             text-overflow: ellipsis;
@@ -426,6 +426,22 @@
         .cal-fest-badge.is-jieqi {
             background: var(--jieqi-badge-bg);
             color: var(--jieqi-badge-text);
+            border-color: var(--jieqi-badge-border);
+        }
+
+        .cal-status-tag {
+            font-size: 10px;
+            font-weight: 700;
+            padding: 0 4px;
+            border-radius: 4px;
+        }
+        .cal-status-tag.rest {
+            color: var(--rest-text);
+            border: 1px solid var(--rest-border);
+        }
+        .cal-status-tag.work {
+            color: var(--work-text);
+            border: 1px solid var(--work-border);
         }
 
         .card-title {
@@ -458,12 +474,7 @@
             outline: none;
         }
 
-        input[type="text"]:focus,
-        input[type="number"]:focus,
-        input[type="date"]:focus,
-        select:focus {
-            border-color: var(--primary-color);
-        }
+        input:focus, select:focus { border-color: var(--primary-color); }
 
         .kv-table {
             width: 100%;
@@ -471,8 +482,7 @@
             font-size: 13px;
         }
 
-        .kv-table th,
-        .kv-table td {
+        .kv-table th, .kv-table td {
             border: 1px solid var(--border-soft);
             padding: 8px 10px;
             text-align: left;
@@ -507,21 +517,12 @@
             line-height: 1.5;
         }
 
-        .err-text {
-            color: var(--danger-color);
-        }
+        .err-text { color: var(--danger-color); }
 
         @media (max-width: 820px) {
-            .grid-2 {
-                grid-template-columns: 1fr;
-            }
-            .kv-table th {
-                width: 110px;
-            }
-            .cal-cell {
-                min-height: 66px;
-                padding: 4px;
-            }
+            .grid-2 { grid-template-columns: 1fr; }
+            .kv-table th { width: 110px; }
+            .cal-cell { min-height: 66px; padding: 4px; }
         }
     </style>
 </head>
@@ -546,7 +547,6 @@
 </nav>
 
 <main class="container">
-    <!-- 0. 万年历与节日倒计时 -->
     <section id="panelCalendar" class="tab-panel show">
         <div class="almanac-banner">
             <div class="almanac-top">
@@ -569,9 +569,7 @@
         </div>
 
         <div class="card">
-            <div class="card-title">
-                <span>➕ 添加自定义倒计时</span>
-            </div>
+            <div class="card-title"><span>➕ 添加自定义倒计时</span></div>
             <div class="row">
                 <input type="text" id="customTitleInput" placeholder="倒计时名称，如：调休/出差/生日" style="flex: 1; min-width: 160px;">
                 <input type="date" id="customDateInput">
@@ -582,13 +580,12 @@
         <div class="card">
             <div class="card-title">
                 <span>🗓️ 近期节日、节气与倒计时列表</span>
-                <span class="hint">按时间先后自动排列（公历 + 农历 + 实时倒计时）</span>
+                <span class="hint">按时间先后自动排列（已同步2026-2027官方放假安排）</span>
             </div>
             <div id="holidayGrid" class="holiday-grid"></div>
         </div>
     </section>
 
-    <!-- 1. 万年历月历 -->
     <section id="panelMonthCal" class="tab-panel">
         <div class="card">
             <div class="cal-header-bar">
@@ -599,9 +596,11 @@
                     <button class="primary" onclick="jumpToTodayMonth()">回到今天</button>
                 </div>
                 <div class="cal-legend">
-                    <span><i class="legend-dot" style="background: var(--weekend-bg); border: 1px solid var(--weekend-border);"></i>周六/周日</span>
-                    <span><i class="legend-dot" style="background: var(--holiday-badge-bg);"></i>节假日</span>
-                    <span><i class="legend-dot" style="background: var(--jieqi-badge-bg);"></i>24节气</span>
+                    <span><i class="legend-dot" style="border-color: var(--weekend-border);"></i>周末</span>
+                    <span><i class="legend-dot" style="border-color: var(--rest-border); background: var(--rest-bg);"></i>放假</span>
+                    <span><i class="legend-dot" style="border-color: var(--work-border);"></i>调休上班</span>
+                    <span><i class="legend-dot" style="border-color: var(--holiday-badge-border);"></i>节日</span>
+                    <span><i class="legend-dot" style="border-color: var(--jieqi-badge-border);"></i>节气</span>
                 </div>
             </div>
 
@@ -619,14 +618,11 @@
         </div>
 
         <div class="card">
-            <div class="card-title">
-                <span>📌 选中日期详情</span>
-            </div>
+            <div class="card-title"><span>📌 选中日期详情</span></div>
             <div id="selectedDayDetail" class="result-box mono">-</div>
         </div>
     </section>
 
-    <!-- 2. 日期间隔与加减推算 -->
     <section id="panelDiff" class="tab-panel">
         <div class="grid-2">
             <div class="card">
@@ -660,7 +656,6 @@
         </div>
     </section>
 
-    <!-- 3. 周期计算 -->
     <section id="panelCycle" class="tab-panel">
         <div class="card">
             <div class="card-title">
@@ -677,7 +672,6 @@
         </div>
     </section>
 
-    <!-- 4. 快捷时间格式 -->
     <section id="panelQuick" class="tab-panel">
         <div class="card">
             <div class="card-title">
@@ -716,59 +710,157 @@
     const WEEKDAYS = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
     const SHORT_WEEKDAYS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
 
+    // 官方节假日 + 节气（已同步 2026/2027 国务院安排）
+    // kind: festival / jieqi / custom
+    // type: rest（放假） / work（调休上班） / none
     const BUILTIN_EVENTS = [
+        // ===== 2026 =====
+        { name: '元旦', date: '2026-01-01', kind: 'festival', type: 'rest' },
+        { name: '元旦假期', date: '2026-01-02', kind: 'festival', type: 'rest' },
+        { name: '元旦假期', date: '2026-01-03', kind: 'festival', type: 'rest' },
+        { name: '调休上班', date: '2026-01-04', kind: 'festival', type: 'work' },
+
+        { name: '调休上班', date: '2026-02-14', kind: 'festival', type: 'work' },
+        { name: '春节', date: '2026-02-15', kind: 'festival', type: 'rest' },
+        { name: '春节假期', date: '2026-02-16', kind: 'festival', type: 'rest' },
+        { name: '春节假期', date: '2026-02-17', kind: 'festival', type: 'rest' },
+        { name: '春节假期', date: '2026-02-18', kind: 'festival', type: 'rest' },
+        { name: '春节假期', date: '2026-02-19', kind: 'festival', type: 'rest' },
+        { name: '春节假期', date: '2026-02-20', kind: 'festival', type: 'rest' },
+        { name: '春节假期', date: '2026-02-21', kind: 'festival', type: 'rest' },
+        { name: '春节假期', date: '2026-02-22', kind: 'festival', type: 'rest' },
+        { name: '春节假期', date: '2026-02-23', kind: 'festival', type: 'rest' },
+        { name: '调休上班', date: '2026-02-28', kind: 'festival', type: 'work' },
+
+        { name: '清明节', date: '2026-04-04', kind: 'festival', type: 'rest' },
+        { name: '清明假期', date: '2026-04-05', kind: 'festival', type: 'rest' },
+        { name: '清明假期', date: '2026-04-06', kind: 'festival', type: 'rest' },
+
+        { name: '劳动节', date: '2026-05-01', kind: 'festival', type: 'rest' },
+        { name: '劳动假期', date: '2026-05-02', kind: 'festival', type: 'rest' },
+        { name: '劳动假期', date: '2026-05-03', kind: 'festival', type: 'rest' },
+        { name: '劳动假期', date: '2026-05-04', kind: 'festival', type: 'rest' },
+        { name: '劳动假期', date: '2026-05-05', kind: 'festival', type: 'rest' },
+        { name: '调休上班', date: '2026-05-09', kind: 'festival', type: 'work' },
+
+        { name: '端午节', date: '2026-06-19', kind: 'festival', type: 'rest' },
+        { name: '端午假期', date: '2026-06-20', kind: 'festival', type: 'rest' },
+        { name: '端午假期', date: '2026-06-21', kind: 'festival', type: 'rest' },
+
+        { name: '中秋节', date: '2026-09-25', kind: 'festival', type: 'rest' },
+        { name: '中秋假期', date: '2026-09-26', kind: 'festival', type: 'rest' },
+        { name: '中秋假期', date: '2026-09-27', kind: 'festival', type: 'rest' },
+
+        { name: '调休上班', date: '2026-09-20', kind: 'festival', type: 'work' },
+        { name: '国庆节', date: '2026-10-01', kind: 'festival', type: 'rest' },
+        { name: '国庆假期', date: '2026-10-02', kind: 'festival', type: 'rest' },
+        { name: '国庆假期', date: '2026-10-03', kind: 'festival', type: 'rest' },
+        { name: '国庆假期', date: '2026-10-04', kind: 'festival', type: 'rest' },
+        { name: '国庆假期', date: '2026-10-05', kind: 'festival', type: 'rest' },
+        { name: '国庆假期', date: '2026-10-06', kind: 'festival', type: 'rest' },
+        { name: '国庆假期', date: '2026-10-07', kind: 'festival', type: 'rest' },
+        { name: '调休上班', date: '2026-10-10', kind: 'festival', type: 'work' },
+
+        // 2026 节气（近似，实际可再精确）
+        { name: '小寒', date: '2026-01-05', kind: 'jieqi' },
+        { name: '大寒', date: '2026-01-20', kind: 'jieqi' },
+        { name: '立春', date: '2026-02-04', kind: 'jieqi' },
+        { name: '雨水', date: '2026-02-19', kind: 'jieqi' },
+        { name: '惊蛰', date: '2026-03-06', kind: 'jieqi' },
+        { name: '春分', date: '2026-03-21', kind: 'jieqi' },
+        { name: '清明', date: '2026-04-05', kind: 'jieqi' },
+        { name: '谷雨', date: '2026-04-20', kind: 'jieqi' },
+        { name: '立夏', date: '2026-05-06', kind: 'jieqi' },
+        { name: '小满', date: '2026-05-21', kind: 'jieqi' },
+        { name: '芒种', date: '2026-06-06', kind: 'jieqi' },
+        { name: '夏至', date: '2026-06-21', kind: 'jieqi' },
+        { name: '小暑', date: '2026-07-07', kind: 'jieqi' },
+        { name: '大暑', date: '2026-07-23', kind: 'jieqi' },
+        { name: '立秋', date: '2026-08-08', kind: 'jieqi' },
+        { name: '处暑', date: '2026-08-23', kind: 'jieqi' },
+        { name: '白露', date: '2026-09-08', kind: 'jieqi' },
+        { name: '秋分', date: '2026-09-23', kind: 'jieqi' },
+        { name: '寒露', date: '2026-10-08', kind: 'jieqi' },
+        { name: '霜降', date: '2026-10-23', kind: 'jieqi' },
+        { name: '立冬', date: '2026-11-07', kind: 'jieqi' },
+        { name: '小雪', date: '2026-11-22', kind: 'jieqi' },
         { name: '大雪', date: '2026-12-07', kind: 'jieqi' },
-        { name: '国家公祭日', date: '2026-12-13', kind: 'festival' },
         { name: '冬至', date: '2026-12-22', kind: 'jieqi' },
-        { name: '圣诞节', date: '2026-12-25', kind: 'festival' },
-        { name: '元旦', date: '2027-01-01', kind: 'festival' },
+
+        // ===== 2027 =====
+        { name: '元旦', date: '2027-01-01', kind: 'festival', type: 'rest' },
+        { name: '元旦假期', date: '2027-01-02', kind: 'festival', type: 'rest' },
+        { name: '元旦假期', date: '2027-01-03', kind: 'festival', type: 'rest' },
+
+        { name: '调休上班', date: '2027-01-31', kind: 'festival', type: 'work' },
+        { name: '除夕', date: '2027-02-05', kind: 'festival', type: 'rest' },
+        { name: '春节', date: '2027-02-06', kind: 'festival', type: 'rest' },
+        { name: '春节假期', date: '2027-02-07', kind: 'festival', type: 'rest' },
+        { name: '春节假期', date: '2027-02-08', kind: 'festival', type: 'rest' },
+        { name: '春节假期', date: '2027-02-09', kind: 'festival', type: 'rest' },
+        { name: '春节假期', date: '2027-02-10', kind: 'festival', type: 'rest' },
+        { name: '春节假期', date: '2027-02-11', kind: 'festival', type: 'rest' },
+        { name: '春节假期', date: '2027-02-12', kind: 'festival', type: 'rest' },
+        { name: '春节假期', date: '2027-02-13', kind: 'festival', type: 'rest' },
+        { name: '调休上班', date: '2027-02-14', kind: 'festival', type: 'work' },
+
+        { name: '清明节', date: '2027-04-03', kind: 'festival', type: 'rest' },
+        { name: '清明假期', date: '2027-04-04', kind: 'festival', type: 'rest' },
+        { name: '清明假期', date: '2027-04-05', kind: 'festival', type: 'rest' },
+
+        { name: '劳动节', date: '2027-05-01', kind: 'festival', type: 'rest' },
+        { name: '劳动假期', date: '2027-05-02', kind: 'festival', type: 'rest' },
+        { name: '劳动假期', date: '2027-05-03', kind: 'festival', type: 'rest' },
+        { name: '劳动假期', date: '2027-05-04', kind: 'festival', type: 'rest' },
+        { name: '劳动假期', date: '2027-05-05', kind: 'festival', type: 'rest' },
+        { name: '调休上班', date: '2027-05-08', kind: 'festival', type: 'work' },
+
+        { name: '端午节', date: '2027-06-09', kind: 'festival', type: 'rest' },
+
+        { name: '中秋节', date: '2027-09-15', kind: 'festival', type: 'rest' },
+
+        { name: '调休上班', date: '2027-09-26', kind: 'festival', type: 'work' },
+        { name: '国庆节', date: '2027-10-01', kind: 'festival', type: 'rest' },
+        { name: '国庆假期', date: '2027-10-02', kind: 'festival', type: 'rest' },
+        { name: '国庆假期', date: '2027-10-03', kind: 'festival', type: 'rest' },
+        { name: '国庆假期', date: '2027-10-04', kind: 'festival', type: 'rest' },
+        { name: '国庆假期', date: '2027-10-05', kind: 'festival', type: 'rest' },
+        { name: '国庆假期', date: '2027-10-06', kind: 'festival', type: 'rest' },
+        { name: '国庆假期', date: '2027-10-07', kind: 'festival', type: 'rest' },
+        { name: '调休上班', date: '2027-10-09', kind: 'festival', type: 'work' },
+
+        // 2027 节气
         { name: '小寒', date: '2027-01-05', kind: 'jieqi' },
-        { name: '腊八节', date: '2027-01-15', kind: 'festival' },
         { name: '大寒', date: '2027-01-20', kind: 'jieqi' },
         { name: '立春', date: '2027-02-04', kind: 'jieqi' },
-        { name: '除夕', date: '2027-02-05', kind: 'festival' },
-        { name: '春节', date: '2027-02-06', kind: 'festival' },
-        { name: '情人节', date: '2027-02-14', kind: 'festival' },
         { name: '雨水', date: '2027-02-19', kind: 'jieqi' },
-        { name: '元宵节', date: '2027-02-20', kind: 'festival' },
         { name: '惊蛰', date: '2027-03-06', kind: 'jieqi' },
         { name: '春分', date: '2027-03-21', kind: 'jieqi' },
-        { name: '清明节', date: '2027-04-05', kind: 'festival' },
+        { name: '清明', date: '2027-04-05', kind: 'jieqi' },
         { name: '谷雨', date: '2027-04-20', kind: 'jieqi' },
-        { name: '劳动节', date: '2027-05-01', kind: 'festival' },
-        { name: '五四青年节', date: '2027-05-04', kind: 'festival' },
         { name: '立夏', date: '2027-05-06', kind: 'jieqi' },
-        { name: '母亲节', date: '2027-05-09', kind: 'festival' },
         { name: '小满', date: '2027-05-21', kind: 'jieqi' },
-        { name: '儿童节', date: '2027-06-01', kind: 'festival' },
         { name: '芒种', date: '2027-06-06', kind: 'jieqi' },
-        { name: '端午节', date: '2027-06-09', kind: 'festival' },
-        { name: '父亲节', date: '2027-06-20', kind: 'festival' },
         { name: '夏至', date: '2027-06-21', kind: 'jieqi' },
         { name: '小暑', date: '2027-07-07', kind: 'jieqi' },
         { name: '大暑', date: '2027-07-23', kind: 'jieqi' },
         { name: '立秋', date: '2027-08-08', kind: 'jieqi' },
-        { name: '七夕节', date: '2027-08-08', kind: 'festival' },
         { name: '处暑', date: '2027-08-23', kind: 'jieqi' },
         { name: '白露', date: '2027-09-08', kind: 'jieqi' },
-        { name: '教师节', date: '2027-09-10', kind: 'festival' },
-        { name: '中秋节', date: '2027-09-15', kind: 'festival' },
         { name: '秋分', date: '2027-09-23', kind: 'jieqi' },
-        { name: '国庆节', date: '2027-10-01', kind: 'festival' },
-        { name: '重阳节', date: '2027-10-08', kind: 'festival' },
         { name: '寒露', date: '2027-10-08', kind: 'jieqi' },
         { name: '霜降', date: '2027-10-23', kind: 'jieqi' },
         { name: '立冬', date: '2027-11-07', kind: 'jieqi' },
-        { name: '小雪', date: '2027-11-22', kind: 'jieqi' }
+        { name: '小雪', date: '2027-11-22', kind: 'jieqi' },
+        { name: '大雪', date: '2027-12-07', kind: 'jieqi' },
+        { name: '冬至', date: '2027-12-22', kind: 'jieqi' }
     ];
 
     let viewYear = new Date().getFullYear();
     let viewMonth = new Date().getMonth();
     let selectedYmd = formatDateYmd(new Date());
 
-    function pad2(n) {
-        return String(n).padStart(2, '0');
-    }
+    function pad2(n) { return String(n).padStart(2, '0'); }
 
     function formatDateYmd(d) {
         return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
@@ -807,9 +899,7 @@
     function getLunarText(dateObj) {
         try {
             const fmt = new Intl.DateTimeFormat('zh-CN-u-ca-chinese', {
-                year: 'numeric',
-                month: 'long',
-                day: 'numeric'
+                year: 'numeric', month: 'long', day: 'numeric'
             });
             return fmt.format(dateObj);
         } catch (e) {
@@ -820,17 +910,14 @@
     function getLunarDayLabel(dateObj) {
         try {
             const fmt = new Intl.DateTimeFormat('zh-CN-u-ca-chinese', {
-                month: 'long',
-                day: 'numeric'
+                month: 'long', day: 'numeric'
             });
             const parts = fmt.formatToParts(dateObj);
             const monthVal = parts.find(p => p.type === 'month')?.value || '';
             const dayVal = parts.find(p => p.type === 'day')?.value || '';
             const dayNum = Number(dayVal);
             const dayText = Number.isFinite(dayNum) && dayNum > 0 ? numToChineseLunarDay(dayNum) : dayVal;
-            if (dayText === '初一') {
-                return monthVal || '初一';
-            }
+            if (dayText === '初一') return monthVal || '初一';
             return dayText;
         } catch (e) {
             return '';
@@ -850,6 +937,15 @@
             }
         });
         return list;
+    }
+
+    function getDayType(ymdStr) {
+        const events = getEventsOnDate(ymdStr);
+        const rest = events.find(e => e.type === 'rest');
+        const work = events.find(e => e.type === 'work');
+        if (rest) return 'rest';
+        if (work) return 'work';
+        return null;
     }
 
     function loadCustomCountdowns() {
@@ -991,10 +1087,11 @@
             const delBtn = ev.kind === 'custom'
                 ? `<button class="del-custom-btn" onclick="removeCustomCountdown('${ev.id}')">删除</button>`
                 : '';
+            const typeTag = ev.type === 'rest' ? ' · 放假' : (ev.type === 'work' ? ' · 调休上班' : '');
             return `
                 <div class="holiday-item">
                     <div class="holiday-name">
-                        <span>${ev.name}</span>
+                        <span>${ev.name}${typeTag}</span>
                         <span class="row">
                             <span class="holiday-tag">${kindLabelMap[ev.kind] || '节点'}</span>
                             ${delBtn}
@@ -1039,12 +1136,14 @@
         const events = getEventsOnDate(formatDateYmd(d));
         const wkDay = d.getDay();
         const weekendNote = (wkDay === 0 || wkDay === 6) ? '（周末）' : '（工作日）';
+        const dayType = getDayType(formatDateYmd(d));
+        const typeNote = dayType === 'rest' ? '【法定放假】' : (dayType === 'work' ? '【调休上班】' : '');
 
         document.getElementById('selectedDayDetail').textContent = [
-            `公历日期: ${formatDateChinese(d)} (${formatDateYmd(d)})`,
+            `公历日期: ${formatDateChinese(d)} (${formatDateYmd(d)}) ${typeNote}`,
             `周几/星期: ${WEEKDAYS[wkDay]} (${SHORT_WEEKDAYS[wkDay]}) ${weekendNote}`,
             `农历信息: ${getLunarText(d)} · 农历日名：${getLunarDayLabel(d)}`,
-            `节日/节气: ${events.length ? events.map(e => e.name).join('、') : '无特殊标注'}`,
+            `节日/节气: ${events.length ? events.map(e => e.name + (e.type === 'rest' ? '(放假)' : e.type === 'work' ? '(上班)' : '')).join('、') : '无特殊标注'}`,
             `相对今天: ${relText}`
         ].join('\n');
     }
@@ -1069,18 +1168,28 @@
             const isSelected = ymd === selectedYmd;
             const events = getEventsOnDate(ymd);
             const lunarLabel = getLunarDayLabel(cur);
+            const dayType = getDayType(ymd);
 
             const cls = [
                 'cal-cell',
                 isWeekend ? 'is-weekend' : '',
+                dayType === 'rest' ? 'is-rest' : '',
+                dayType === 'work' ? 'is-work' : '',
                 isOtherMonth ? 'other-month' : '',
                 isToday ? 'is-today' : '',
                 isSelected ? 'is-selected' : ''
             ].filter(Boolean).join(' ');
 
+            let statusHtml = '';
+            if (dayType === 'rest') {
+                statusHtml = `<span class="cal-status-tag rest">休</span>`;
+            } else if (dayType === 'work') {
+                statusHtml = `<span class="cal-status-tag work">班</span>`;
+            }
+
             let bottomHtml = '';
             if (events.length > 0) {
-                const topEv = events[0];
+                const topEv = events.find(e => e.kind === 'festival' || e.kind === 'jieqi') || events[0];
                 const badgeCls = topEv.kind === 'jieqi' ? 'cal-fest-badge is-jieqi' : 'cal-fest-badge';
                 bottomHtml = `
                     <span class="${badgeCls}" title="${events.map(e => e.name).join(' / ')}">${topEv.name}</span>
@@ -1094,7 +1203,7 @@
                 <div class="${cls}" onclick="selectCalendarDay('${ymd}')">
                     <div class="cal-top-row">
                         <span class="cal-solar-num">${cur.getDate()}</span>
-                        <span class="cal-wk-tag">${SHORT_WEEKDAYS[wk]}</span>
+                        <span class="cal-wk-tag">${SHORT_WEEKDAYS[wk]} ${statusHtml}</span>
                     </div>
                     <div class="cal-bottom-stack">${bottomHtml}</div>
                 </div>

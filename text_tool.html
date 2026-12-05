@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>极简文本处理小工具 (JSON格式化 / 按行去重 / 提取关键词)</title>
+    <style>
+        :root {
+            --bg-color: #f4f5f7;
+            --panel-bg: #ffffff;
+            --sub-bg: #fafbfc;
+            --hover-bg: #f0f3f6;
+            --active-bg: #ddf4ff;
+            --text-main: #1f2328;
+            --text-muted: #656d76;
+            --border-color: #d0d7de;
+            --border-soft: #e6ebf0;
+            --primary-color: #0969da;
+            --primary-hover: #0550ae;
+            --success-color: #1a7f37;
+            --danger-color: #cf222e;
+        }
+
+        body.dark {
+            --bg-color: #0d1117;
+            --panel-bg: #161b22;
+            --sub-bg: #0d1117;
+            --hover-bg: #21262d;
+            --active-bg: #1f3a5f;
+            --text-main: #e6edf3;
+            --text-muted: #8b949e;
+            --border-color: #30363d;
+            --border-soft: #21262d;
+            --primary-color: #2f81f7;
+            --primary-hover: #1f6feb;
+            --success-color: #3fb950;
+            --danger-color: #f85149;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+            background: var(--bg-color);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            min-height: 54px;
+            background: var(--panel-bg);
+            border-bottom: 1px solid var(--border-color);
+            padding: 8px 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .brand {
+            font-size: 15px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .badge {
+            font-size: 12px;
+            padding: 2px 8px;
+            border-radius: 12px;
+            background: rgba(26, 127, 55, 0.14);
+            color: var(--success-color);
+            font-weight: 500;
+        }
+
+        .toolbar {
+            background: var(--panel-bg);
+            border-bottom: 1px solid var(--border-color);
+            padding: 10px 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .mode-bar {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        button {
+            padding: 6px 11px;
+            border-radius: 6px;
+            border: 1px solid var(--border-color);
+            background: var(--hover-bg);
+            color: var(--text-main);
+            font-size: 12px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            transition: all 0.15s;
+        }
+
+        button:hover {
+            background: var(--active-bg);
+        }
+
+        button.primary {
+            background: var(--primary-color);
+            color: #ffffff;
+            border-color: var(--primary-color);
+            font-weight: 600;
+        }
+
+        button.primary:hover {
+            background: var(--primary-hover);
+        }
+
+        button.active-tab {
+            background: var(--primary-color);
+            color: #ffffff;
+            border-color: var(--primary-color);
+            font-weight: 600;
+        }
+
+        button.danger {
+            color: var(--danger-color);
+        }
+
+        button.danger:hover {
+            background: rgba(207, 34, 46, 0.14);
+            border-color: var(--danger-color);
+        }
+
+        .options-bar {
+            background: var(--sub-bg);
+            border: 1px solid var(--border-soft);
+            border-radius: 8px;
+            padding: 10px 12px;
+            display: none;
+            flex-wrap: wrap;
+            gap: 12px;
+            align-items: center;
+            font-size: 12px;
+        }
+
+        .options-bar.show {
+            display: flex;
+        }
+
+        .opt-group {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .opt-group label {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            cursor: pointer;
+            color: var(--text-main);
+        }
+
+        input[type="text"],
+        input[type="number"],
+        select {
+            padding: 5px 9px;
+            border-radius: 6px;
+            border: 1px solid var(--border-color);
+            background: var(--panel-bg);
+            color: var(--text-main);
+            font-size: 12px;
+            outline: none;
+        }
+
+        input[type="text"]:focus,
+        input[type="number"]:focus,
+        select:focus {
+            border-color: var(--primary-color);
+        }
+
+        .workspace {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            padding: 12px 14px;
+            min-height: 460px;
+        }
+
+        .pane {
+            background: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            min-height: 360px;
+        }
+
+        .pane-header {
+            padding: 8px 12px;
+            border-bottom: 1px solid var(--border-soft);
+            background: var(--sub-bg);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .pane-actions {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        textarea {
+            flex: 1;
+            width: 100%;
+            border: none;
+            outline: none;
+            resize: none;
+            padding: 14px;
+            font-size: 14px;
+            line-height: 1.65;
+            background: var(--panel-bg);
+            color: var(--text-main);
+            font-family: Consolas, Monaco, "SFMono-Regular", "PingFang SC", "Microsoft YaHei", monospace;
+        }
+
+        .pane-footer {
+            padding: 6px 12px;
+            border-top: 1px solid var(--border-soft);
+            background: var(--sub-bg);
+            font-size: 12px;
+            color: var(--text-muted);
+            display: flex;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .status-ok {
+            color: var(--success-color);
+        }
+
+        .status-err {
+            color: var(--danger-color);
+        }
+
+        @media (max-width: 820px) {
+            .workspace {
+                grid-template-columns: 1fr;
+            }
+            .pane {
+                min-height: 260px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="brand">
+        <span>🧰 极简文本小工具</span>
+        <span id="toastBadge" class="badge">就绪</span>
+    </div>
+    <div class="pane-actions">
+        <button onclick="loadSampleText()">📄 填入示例</button>
+        <button onclick="toggleTheme()" id="themeBtn">🌙 夜间</button>
+    </div>
+</header>
+
+<section class="toolbar">
+    <div class="mode-bar">
+        <button id="tabJson" class="active-tab" onclick="switchMode('json')">🧩 JSON 格式化</button>
+        <button id="tabDedup" onclick="switchMode('dedup')">🧹 按行去重</button>
+        <button id="tabKeyword" onclick="switchMode('keyword')">🔎 提取关键词</button>
+        <button class="primary" onclick="runCurrentTool()">▶️ 执行处理</button>
+    </div>
+
+    <!-- JSON 格式化选项 -->
+    <div id="optsJson" class="options-bar show">
+        <div class="opt-group">
+            <span>缩进空格：</span>
+            <select id="jsonIndent">
+                <option value="2" selected>2 空格</option>
+                <option value="4">4 空格</option>
+                <option value="0">紧凑压缩（单行）</option>
+            </select>
+        </div>
+        <div class="opt-group">
+            <label><input type="checkbox" id="jsonSortKeys"> 字母排序键名</label>
+        </div>
+        <div class="opt-group">
+            <button onclick="runJsonMinify()">🗜️ 一键压缩</button>
+        </div>
+    </div>
+
+    <!-- 按行去重选项 -->
+    <div id="optsDedup" class="options-bar">
+        <div class="opt-group">
+            <label><input type="checkbox" id="dedupTrim" checked> 忽略每行首尾空格</label>
+            <label><input type="checkbox" id="dedupIgnoreEmpty" checked> 忽略空行</label>
+            <label><input type="checkbox" id="dedupCaseInsensitive"> 忽略大小写</label>
+            <label><input type="checkbox" id="dedupShowCount"> 附带重复次数统计</label>
+        </div>
+    </div>
+
+    <!-- 提取关键词选项 -->
+    <div id="optsKeyword" class="options-bar">
+        <div class="opt-group">
+            <span>关键词（逗号/空格/换行分隔）：</span>
+            <input type="text" id="kwInput" placeholder="例如: error, timeout, 订单" style="width: 220px;">
+        </div>
+        <div class="opt-group">
+            <span>提取模式：</span>
+            <select id="kwMode">
+                <option value="lines" selected>提取包含关键词的整行</option>
+                <option value="matches">仅提取匹配到的关键词词条</option>
+                <option value="topfreq">自动统计高频词（无关键词时可用）</option>
+            </select>
+        </div>
+        <div class="opt-group">
+            <label><input type="checkbox" id="kwCaseInsensitive"> 忽略大小写</label>
+            <span>高频词最少字数：</span>
+            <input type="number" id="kwMinLen" value="2" min="1" max="20" style="width: 58px;">
+        </div>
+    </div>
+</section>
+
+<main class="workspace">
+    <div class="pane">
+        <div class="pane-header">
+            <span>📥 输入文本</span>
+            <div class="pane-actions">
+                <button onclick="pasteFromClipboard()">📋 粘贴</button>
+                <button onclick="clearInput()" class="danger">🗑️ 清空</button>
+            </div>
+        </div>
+        <textarea id="inputText" placeholder="在这里粘贴 JSON、多行列表或日志文本...&#10;也可点击顶部“填入示例”快速体验。"></textarea>
+        <div class="pane-footer">
+            <span id="inputStats">行数: 0 | 字符: 0</span>
+            <span>源文本区</span>
+        </div>
+    </div>
+
+    <div class="pane">
+        <div class="pane-header">
+            <span>📤 处理结果</span>
+            <div class="pane-actions">
+                <button onclick="sendResultToInput()">⬅️ 设为输入继续处理</button>
+                <button onclick="copyResult()">📑 复制结果</button>
+                <button onclick="exportResult()">💾 导出文件</button>
+            </div>
+        </div>
+        <textarea id="outputText" readonly placeholder="处理结果会显示在这里..."></textarea>
+        <div class="pane-footer">
+            <span id="outputStats">行数: 0 | 字符: 0</span>
+            <span id="resultHint">等待执行</span>
+        </div>
+    </div>
+</main>
+
+<script>
+    const THEME_KEY = 'gh_text_tool_theme_v1';
+    let currentMode = 'json';
+
+    window.addEventListener('DOMContentLoaded', () => {
+        const savedTheme = localStorage.getItem(THEME_KEY);
+        if (savedTheme === 'dark') {
+            document.body.classList.add('dark');
+            document.getElementById('themeBtn').textContent = '☀️ 日间';
+        }
+        const inputEl = document.getElementById('inputText');
+        const outputEl = document.getElementById('outputText');
+        inputEl.addEventListener('input', updateCounts);
+        outputEl.addEventListener('input', updateCounts);
+        updateCounts();
+    });
+
+    function showToast(msg, isError = false) {
+        const badge = document.getElementById('toastBadge');
+        badge.textContent = msg;
+        badge.style.background = isError ? 'rgba(207, 34, 46, 0.14)' : 'rgba(26, 127, 55, 0.14)';
+        badge.style.color = isError ? 'var(--danger-color)' : 'var(--success-color)';
+    }
+
+    function toggleTheme() {
+        const isDark = document.body.classList.toggle('dark');
+        localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
+        document.getElementById('themeBtn').textContent = isDark ? '☀️ 日间' : '🌙 夜间';
+    }
+
+    function switchMode(mode) {
+        currentMode = mode;
+        document.getElementById('tabJson').classList.toggle('active-tab', mode === 'json');
+        document.getElementById('tabDedup').classList.toggle('active-tab', mode === 'dedup');
+        document.getElementById('tabKeyword').classList.toggle('active-tab', mode === 'keyword');
+
+        document.getElementById('optsJson').classList.toggle('show', mode === 'json');
+        document.getElementById('optsDedup').classList.toggle('show', mode === 'dedup');
+        document.getElementById('optsKeyword').classList.toggle('show', mode === 'keyword');
+
+        showToast(`已切换到：${mode === 'json' ? 'JSON 格式化' : mode === 'dedup' ? '按行去重' : '提取关键词'}`);
+    }
+
+    function sortObjectKeys(value) {
+        if (Array.isArray(value)) {
+            return value.map(sortObjectKeys);
+        }
+        if (value !== null && typeof value === 'object') {
+            const sorted = {};
+            Object.keys(value).sort().forEach(k => {
+                sorted[k] = sortObjectKeys(value[k]);
+            });
+            return sorted;
+        }
+        return value;
+    }
+
+    function processJson(forceMinify = false) {
+        const raw = document.getElementById('inputText').value.trim();
+        if (!raw) {
+            throw new Error('输入内容为空，请先填入 JSON 文本');
+        }
+        let parsed = JSON.parse(raw);
+        if (document.getElementById('jsonSortKeys').checked) {
+            parsed = sortObjectKeys(parsed);
+        }
+        const indentVal = forceMinify ? 0 : Number(document.getElementById('jsonIndent').value);
+        const formatted = indentVal === 0 ? JSON.stringify(parsed) : JSON.stringify(parsed, null, indentVal);
+        return {
+            text: formatted,
+            hint: forceMinify ? 'JSON 压缩完成' : 'JSON 格式化成功'
+        };
+    }
+
+    function runJsonMinify() {
+        try {
+            const res = processJson(true);
+            setOutput(res.text, res.hint, true);
+            showToast('JSON 已压缩');
+        } catch (err) {
+            setOutput('', `JSON 解析失败: ${err.message}`, false);
+            showToast(`JSON 错误: ${err.message}`, true);
+        }
+    }
+
+    function processDedup() {
+        const raw = document.getElementById('inputText').value;
+        const trimLines = document.getElementById('dedupTrim').checked;
+        const ignoreEmpty = document.getElementById('dedupIgnoreEmpty').checked;
+        const caseInsensitive = document.getElementById('dedupCaseInsensitive').checked;
+        const showCount = document.getElementById('dedupShowCount').checked;
+
+        const lines = raw.split(/\r?\n/);
+        const seenMap = new Map();
+        const order = [];
+        let skippedEmpty = 0;
+
+        for (const rawLine of lines) {
+            const line = trimLines ? rawLine.trim() : rawLine;
+            if (ignoreEmpty && line.length === 0) {
+                skippedEmpty++;
+                continue;
+            }
+            const key = caseInsensitive ? line.toLowerCase() : line;
+            if (!seenMap.has(key)) {
+                seenMap.set(key, { text: line, count: 1 });
+                order.push(key);
+            } else {
+                seenMap.get(key).count += 1;
+            }
+        }
+
+        const resultLines = order.map(key => {
+            const item = seenMap.get(key);
+            if (showCount && item.count > 1) {
+                return `${item.text} (重复 ${item.count} 次)`;
+            }
+            return item.text;
+        });
+
+        const removedCount = lines.length - skippedEmpty - resultLines.length;
+        return {
+            text: resultLines.join('\n'),
+            hint: `保留 ${resultLines.length} 行，移除重复 ${Math.max(0, removedCount)} 行`
+        };
+    }
+
+    function escapeRegExp(str) {
+        return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }
+
+    function processKeyword() {
+        const raw = document.getElementById('inputText').value;
+        const kwRaw = document.getElementById('kwInput').value.trim();
+        const mode = document.getElementById('kwMode').value;
+        const caseInsensitive = document.getElementById('kwCaseInsensitive').checked;
+        const minLen = Math.max(1, Number(document.getElementById('kwMinLen').value) || 2);
+
+        if (!raw.trim()) {
+            throw new Error('输入文本为空');
+        }
+
+        if (mode === 'topfreq') {
+            const tokens = raw
+                .toLowerCase()
+                .match(/[\u4e00-\u9fa5a-zA-Z0-9_-]+/g) || [];
+            const freqMap = new Map();
+            for (const tk of tokens) {
+                const word = caseInsensitive ? tk.toLowerCase() : tk;
+                if (word.length < minLen) continue;
+                freqMap.set(word, (freqMap.get(word) || 0) + 1);
+            }
+            const sorted = Array.from(freqMap.entries())
+                .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+                .slice(0, 50);
+
+            if (sorted.length === 0) {
+                return { text: '', hint: '未提取到符合长度的高频词' };
+            }
+            const lines = sorted.map(([word, cnt], idx) => `${idx + 1}. ${word} : ${cnt} 次`);
+            return {
+                text: lines.join('\n'),
+                hint: `已提取前 ${sorted.length} 个高频词`
+            };
+        }
+
+        const keywords = kwRaw
+            .split(/[,，\s;；\n]+/)
+            .map(s => s.trim())
+            .filter(Boolean);
+
+        if (keywords.length === 0) {
+            throw new Error('请先输入至少一个关键词');
+        }
+
+        const flags = caseInsensitive ? 'gi' : 'g';
+        const matchRegex = new RegExp(keywords.map(escapeRegExp).join('|'), flags);
+
+        if (mode === 'lines') {
+            const matchedLines = raw.split(/\r?\n/).filter(line => {
+                matchRegex.lastIndex = 0;
+                return matchRegex.test(line);
+            });
+            return {
+                text: matchedLines.join('\n'),
+                hint: `匹配到 ${matchedLines.length} 行`
+            };
+        }
+
+        const found = raw.match(matchRegex) || [];
+        const uniqueMap = new Map();
+        for (const item of found) {
+            const k = caseInsensitive ? item.toLowerCase() : item;
+            uniqueMap.set(k, (uniqueMap.get(k) || 0) + 1);
+        }
+        const summary = Array.from(uniqueMap.entries())
+            .map(([k, cnt]) => `${k} (${cnt})`)
+            .join('\n');
+
+        return {
+            text: summary,
+            hint: `共命中 ${found.length} 处（去重后 ${uniqueMap.size} 项）`
+        };
+    }
+
+    function runCurrentTool() {
+        try {
+            let res;
+            if (currentMode === 'json') {
+                res = processJson(false);
+            } else if (currentMode === 'dedup') {
+                res = processDedup();
+            } else {
+                res = processKeyword();
+            }
+            setOutput(res.text, res.hint, true);
+            showToast('处理完成');
+        } catch (err) {
+            setOutput('', err.message, false);
+            showToast(err.message, true);
+        }
+    }
+
+    function setOutput(text, hintText, isOk) {
+        document.getElementById('outputText').value = text;
+        const hintEl = document.getElementById('resultHint');
+        hintEl.textContent = hintText;
+        hintEl.className = isOk ? 'status-ok' : 'status-err';
+        updateCounts();
+    }
+
+    function updateCounts() {
+        const inVal = document.getElementById('inputText').value;
+        const outVal = document.getElementById('outputText').value;
+        const inLines = inVal === '' ? 0 : inVal.split(/\r?\n/).length;
+        const outLines = outVal === '' ? 0 : outVal.split(/\r?\n/).length;
+        document.getElementById('inputStats').textContent = `行数: ${inLines} | 字符: ${inVal.length}`;
+        document.getElementById('outputStats').textContent = `行数: ${outLines} | 字符: ${outVal.length}`;
+    }
+
+    async function pasteFromClipboard() {
+        try {
+            const txt = await navigator.clipboard.readText();
+            document.getElementById('inputText').value = txt;
+            updateCounts();
+            showToast('已粘贴剪贴板内容');
+        } catch (e) {
+            showToast('无法读取剪贴板，请直接在输入框长按粘贴', true);
+        }
+    }
+
+    function clearInput() {
+        document.getElementById('inputText').value = '';
+        updateCounts();
+        showToast('已清空输入');
+    }
+
+    function sendResultToInput() {
+        const outVal = document.getElementById('outputText').value;
+        if (!outVal) {
+            showToast('没有可送入的结果', true);
+            return;
+        }
+        document.getElementById('inputText').value = outVal;
+        updateCounts();
+        showToast('已将结果设为新输入');
+    }
+
+    async function copyResult() {
+        const outVal = document.getElementById('outputText').value;
+        if (!outVal) {
+            showToast('结果为空，无法复制', true);
+            return;
+        }
+        try {
+            await navigator.clipboard.writeText(outVal);
+            showToast('结果已复制到剪贴板');
+        } catch (e) {
+            const outEl = document.getElementById('outputText');
+            outEl.removeAttribute('readonly');
+            outEl.select();
+            document.execCommand('copy');
+            outEl.setAttribute('readonly', 'readonly');
+            showToast('结果已复制到剪贴板');
+        }
+    }
+
+    function exportResult() {
+        const outVal = document.getElementById('outputText').value;
+        if (!outVal) {
+            showToast('结果为空，无法导出', true);
+            return;
+        }
+        const ext = currentMode === 'json' && !outVal.includes(' : ') && outVal.trim().startsWith('{') ? 'json' : 'txt';
+        const now = new Date();
+        const pad = n => String(n).padStart(2, '0');
+        const stamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
+        const blob = new Blob([outVal], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `text_result_${currentMode}_${stamp}.${ext}`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('已导出结果文件');
+    }
+
+    function loadSampleText() {
+        if (currentMode === 'json') {
+            document.getElementById('inputText').value = '{"z":1,"a":{"name":"测试配置","items":["规则A","规则B"]},"active":true}';
+        } else if (currentMode === 'dedup') {
+            document.getElementById('inputText').value = '  苹果  \n香蕉\n苹果\n\n橙子  \n香蕉\n西瓜';
+        } else {
+            document.getElementById('inputText').value = '[INFO] 同步开始\n[ERROR] 连接超时: timeout\n[INFO] 重试成功\n[ERROR] 权限校验失败: error\n[WARN] 缓存命中率偏低';
+            document.getElementById('kwInput').value = 'ERROR, timeout';
+        }
+        updateCounts();
+        showToast('已填入示例数据，点击“执行处理”试试');
+    }
+</script>
+
+</body>
+</html>

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>极简网址工具集 (编码解码 / 参数清理 / 批量提取去重 / 域名归类)</title>
+    <title>极简网址工具集 (批量提取 / 网址去重 / 域名归类)</title>
     <style>
         :root {
             --bg-color: #f4f5f7;
@@ -179,22 +179,6 @@
             color: var(--text-main);
         }
 
-        input[type="text"],
-        select {
-            padding: 5px 9px;
-            border-radius: 6px;
-            border: 1px solid var(--border-color);
-            background: var(--panel-bg);
-            color: var(--text-main);
-            font-size: 12px;
-            outline: none;
-        }
-
-        input[type="text"]:focus,
-        select:focus {
-            border-color: var(--primary-color);
-        }
-
         .workspace {
             flex: 1;
             display: grid;
@@ -292,61 +276,38 @@
 
 <section class="toolbar">
     <div class="mode-bar">
-        <button id="tabCodec" class="active-tab" onclick="switchMode('codec')">🔤 编码 / 解码</button>
-        <button id="tabClean" onclick="switchMode('clean')">🧼 参数解析与清理</button>
-        <button id="tabBatch" onclick="switchMode('batch')">📦 批量提取 / 去重 / 归类</button>
+        <button id="tabExtract" class="active-tab" onclick="switchMode('extract')">📦 批量提取</button>
+        <button id="tabDedup" onclick="switchMode('dedup')">🧹 网址去重</button>
+        <button id="tabGroup" onclick="switchMode('group')">🗂️ 域名归类</button>
         <button class="primary" onclick="runCurrentTool()">▶️ 执行处理</button>
     </div>
 
-    <!-- 1. 编码 / 解码 -->
-    <div id="optsCodec" class="options-bar show">
+    <!-- 模块 1：批量提取 -->
+    <div id="optsExtract" class="options-bar show">
         <div class="opt-row">
             <div class="opt-group">
-                <span>操作类型：</span>
-                <select id="codecAction">
-                    <option value="decode_smart" selected>智能解码（还原中文/百分号编码）</option>
-                    <option value="encode_component">参数编码 (encodeURIComponent)</option>
-                    <option value="encode_uri">整段网址编码 (encodeURI)</option>
-                </select>
+                <label><input type="checkbox" id="extractSplitJoined" checked> 自动拆分同行粘连的网址</label>
+                <label><input type="checkbox" id="extractPrependHttps"> 无 http/https 前缀的域名自动补全 https://</label>
             </div>
         </div>
     </div>
 
-    <!-- 2. 参数解析与清理 -->
-    <div id="optsClean" class="options-bar">
+    <!-- 模块 2：网址去重 -->
+    <div id="optsDedup" class="options-bar">
         <div class="opt-row">
             <div class="opt-group">
-                <span>输出形式：</span>
-                <select id="cleanMode">
-                    <option value="clean_url" selected>输出清理后的网址</option>
-                    <option value="inspect">拆解网址结构与全部参数</option>
-                </select>
-            </div>
-            <div class="opt-group">
-                <label><input type="checkbox" id="cleanTracking" checked> 去除常见追踪参数 (utm_* / spm / fbclid / gclid / from)</label>
-            </div>
-        </div>
-        <div class="opt-row">
-            <div class="opt-group">
-                <span>额外移除参数名（逗号/空格分隔）：</span>
-                <input type="text" id="extraRemoveParams" placeholder="例如: token, sign, trace_id" style="width: 240px;">
+                <label><input type="checkbox" id="dedupSplitJoined" checked> 先拆分同行粘连的网址再按行去重</label>
+                <label><input type="checkbox" id="dedupIgnoreCase"> 忽略大小写</label>
             </div>
         </div>
     </div>
 
-    <!-- 3. 批量提取 / 去重 / 归类 -->
-    <div id="optsBatch" class="options-bar">
+    <!-- 模块 3：域名归类 -->
+    <div id="optsGroup" class="options-bar">
         <div class="opt-row">
             <div class="opt-group">
-                <span>整理方式：</span>
-                <select id="batchMode">
-                    <option value="extract_dedup" selected>提取全部网址并去重（支持同行粘连拆分）</option>
-                    <option value="sort_domain">按域名排序（去重后）</option>
-                    <option value="group_domain">按域名分组归类</option>
-                </select>
-            </div>
-            <div class="opt-group">
-                <label><input type="checkbox" id="batchPrependHttps"> 无协议头时自动补全 https://</label>
+                <label><input type="checkbox" id="groupDedupFirst" checked> 归类前先去除重复网址</label>
+                <label><input type="checkbox" id="groupSortDomain" checked> 按域名首字母排序</label>
             </div>
         </div>
     </div>
@@ -361,7 +322,7 @@
                 <button onclick="clearInput()" class="danger">🗑️ 清空</button>
             </div>
         </div>
-        <textarea id="inputText" placeholder="在这里粘贴网址、带参数的链接或包含链接的杂乱文本..."></textarea>
+        <textarea id="inputText" placeholder="在这里粘贴网址或包含网址的文本..."></textarea>
         <div class="pane-footer">
             <span id="inputStats">行数: 0 | 字符: 0</span>
             <span>源内容区</span>
@@ -388,7 +349,7 @@
 
 <script>
     const THEME_KEY = 'gh_url_tool_theme_v1';
-    let currentMode = 'codec';
+    let currentMode = 'extract';
 
     window.addEventListener('DOMContentLoaded', () => {
         if (localStorage.getItem(THEME_KEY) === 'dark') {
@@ -415,203 +376,128 @@
 
     function switchMode(mode) {
         currentMode = mode;
-        document.getElementById('tabCodec').classList.toggle('active-tab', mode === 'codec');
-        document.getElementById('tabClean').classList.toggle('active-tab', mode === 'clean');
-        document.getElementById('tabBatch').classList.toggle('active-tab', mode === 'batch');
+        document.getElementById('tabExtract').classList.toggle('active-tab', mode === 'extract');
+        document.getElementById('tabDedup').classList.toggle('active-tab', mode === 'dedup');
+        document.getElementById('tabGroup').classList.toggle('active-tab', mode === 'group');
 
-        document.getElementById('optsCodec').classList.toggle('show', mode === 'codec');
-        document.getElementById('optsClean').classList.toggle('show', mode === 'clean');
-        document.getElementById('optsBatch').classList.toggle('show', mode === 'batch');
+        document.getElementById('optsExtract').classList.toggle('show', mode === 'extract');
+        document.getElementById('optsDedup').classList.toggle('show', mode === 'dedup');
+        document.getElementById('optsGroup').classList.toggle('show', mode === 'group');
     }
 
-    function safeDecode(str) {
-        try {
-            return decodeURIComponent(str.replace(/\+/g, ' '));
-        } catch (e) {
-            try {
-                return decodeURI(str);
-            } catch (e2) {
-                return str;
-            }
-        }
-    }
-
-    function processCodec() {
-        const raw = document.getElementById('inputText').value;
-        if (!raw.trim()) throw new Error('输入内容为空');
-        const action = document.getElementById('codecAction').value;
-
-        const lines = raw.split(/\r?\n/).map(line => {
-            if (!line) return '';
-            if (action === 'decode_smart') {
-                let cur = line;
-                for (let i = 0; i < 2; i++) {
-                    const next = safeDecode(cur);
-                    if (next === cur) break;
-                    cur = next;
-                }
-                return cur;
-            }
-            if (action === 'encode_component') {
-                return encodeURIComponent(line);
-            }
-            return encodeURI(line);
-        });
-
-        return {
-            text: lines.join('\n'),
-            hint: '编码/解码处理完成'
-        };
-    }
-
-    function isTrackingKey(key, extraSet) {
-        const k = key.toLowerCase();
-        if (extraSet.has(k)) return true;
-        if (k.startsWith('utm_')) return true;
-        return ['spm', 'fbclid', 'gclid', 'from', 'isappinstalled', 'igshid', 'mc_cid', 'mc_eid', 'si'].includes(k);
-    }
-
-    function processClean() {
-        const raw = document.getElementById('inputText').value.trim();
-        if (!raw) throw new Error('请输入网址');
-        const mode = document.getElementById('cleanMode').value;
-        const removeTracking = document.getElementById('cleanTracking').checked;
-        const extraSet = new Set(
-            document.getElementById('extraRemoveParams').value
-                .split(/[,，\s;；]+/)
-                .map(s => s.trim().toLowerCase())
-                .filter(Boolean)
-        );
-
-        const lines = raw.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
-        const outputs = [];
-
-        for (const item of lines) {
-            let parsed;
-            try {
-                parsed = new URL(item.startsWith('http://') || item.startsWith('https://') ? item : 'https://' + item);
-            } catch (e) {
-                outputs.push(`[无效网址] ${item}`);
-                continue;
-            }
-
-            const paramsList = [];
-            const keepParams = new URLSearchParams();
-            parsed.searchParams.forEach((val, key) => {
-                const dropped = removeTracking && isTrackingKey(key, extraSet);
-                paramsList.push(`${key} = ${safeDecode(val)}${dropped ? '  [已剔除]' : ''}`);
-                if (!dropped) {
-                    keepParams.append(key, val);
-                }
-            });
-
-            if (mode === 'inspect') {
-                outputs.push([
-                    `原链接: ${item}`,
-                    `协议: ${parsed.protocol}`,
-                    `域名: ${parsed.hostname}${parsed.port ? ':' + parsed.port : ''}`,
-                    `路径: ${safeDecode(parsed.pathname)}`,
-                    `参数 (${paramsList.length}):`,
-                    paramsList.length ? '  - ' + paramsList.join('\n  - ') : '  (无查询参数)',
-                    `锚点: ${parsed.hash || '(无)'}`,
-                    '----------------------------------------'
-                ].join('\n'));
-            } else {
-                parsed.search = keepParams.toString();
-                outputs.push(parsed.toString());
-            }
-        }
-
-        return {
-            text: outputs.join('\n'),
-            hint: mode === 'inspect' ? `已拆解 ${lines.length} 条链接` : `已清理 ${lines.length} 条链接`
-        };
-    }
-
-    function extractUrlsFromText(text, prependHttps) {
-        const normalized = text.replace(/(https?:\/\/)/gi, '\n$1');
-        const matches = normalized.match(/https?:\/\/[^\s"'<>()]+/gi) || [];
+    function extractUrls(text, splitJoined, prependHttps) {
+        const prepared = splitJoined ? text.replace(/(https?:\/\/)/gi, '\n$1') : text;
+        const matches = prepared.match(/https?:\/\/[^\s"'<>()]+/gi) || [];
         const urls = matches.map(u => u.replace(/[.,;!?]+$/, ''));
 
         if (prependHttps) {
-            const extraLines = normalized.split(/\r?\n/);
-            for (const line of extraLines) {
-                const t = line.trim();
-                if (!t || /^https?:\/\//i.test(t)) continue;
-                const domainMatch = t.match(/\b([a-z0-9-]+(?:\.[a-z0-9-]+)+[^\s"'<>()]*)/i);
-                if (domainMatch && domainMatch[1]) {
-                    urls.push('https://' + domainMatch[1].replace(/[.,;!?]+$/, ''));
+            for (const line of prepared.split(/\r?\n/)) {
+                const trimmed = line.trim();
+                if (!trimmed || /^https?:\/\//i.test(trimmed)) continue;
+                const m = trimmed.match(/\b([a-z0-9-]+(?:\.[a-z0-9-]+)+[^\s"'<>()]*)/i);
+                if (m && m[1]) {
+                    urls.push('https://' + m[1].replace(/[.,;!?]+$/, ''));
                 }
             }
         }
         return urls;
     }
 
-    function processBatch() {
+    function processExtract() {
         const raw = document.getElementById('inputText').value;
         if (!raw.trim()) throw new Error('输入内容为空');
-        const mode = document.getElementById('batchMode').value;
-        const prependHttps = document.getElementById('batchPrependHttps').checked;
+        const splitJoined = document.getElementById('extractSplitJoined').checked;
+        const prependHttps = document.getElementById('extractPrependHttps').checked;
+        const urls = extractUrls(raw, splitJoined, prependHttps);
+        return {
+            text: urls.join('\n'),
+            hint: `共提取 ${urls.length} 条网址`
+        };
+    }
 
-        const extracted = extractUrlsFromText(raw, prependHttps);
+    function processDedup() {
+        const raw = document.getElementById('inputText').value;
+        if (!raw.trim()) throw new Error('输入内容为空');
+        const splitJoined = document.getElementById('dedupSplitJoined').checked;
+        const ignoreCase = document.getElementById('dedupIgnoreCase').checked;
+
+        let candidates = [];
+        if (splitJoined) {
+            candidates = extractUrls(raw, true, false);
+        } else {
+            candidates = raw.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+        }
+
         const seen = new Set();
-        const uniqueUrls = [];
-        for (const u of extracted) {
-            if (!seen.has(u)) {
+        const result = [];
+        for (const item of candidates) {
+            const key = ignoreCase ? item.toLowerCase() : item;
+            if (!seen.has(key)) {
+                seen.add(key);
+                result.push(item);
+            }
+        }
+
+        return {
+            text: result.join('\n'),
+            hint: `处理 ${candidates.length} 条 → 去重后保留 ${result.length} 条`
+        };
+    }
+
+    function processGroup() {
+        const raw = document.getElementById('inputText').value;
+        if (!raw.trim()) throw new Error('输入内容为空');
+        const dedupFirst = document.getElementById('groupDedupFirst').checked;
+        const sortDomain = document.getElementById('groupSortDomain').checked;
+
+        let urls = extractUrls(raw, true, true);
+        if (urls.length === 0) {
+            urls = raw.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+        }
+
+        if (dedupFirst) {
+            const seen = new Set();
+            urls = urls.filter(u => {
+                if (seen.has(u)) return false;
                 seen.add(u);
-                uniqueUrls.push(u);
-            }
-        }
-
-        if (uniqueUrls.length === 0) {
-            return { text: '', hint: '未提取到有效网址' };
-        }
-
-        if (mode === 'extract_dedup') {
-            return {
-                text: uniqueUrls.join('\n'),
-                hint: `提取 ${extracted.length} 条，去重后剩 ${uniqueUrls.length} 条`
-            };
-        }
-
-        const withHost = uniqueUrls.map(u => {
-            try {
-                return { url: u, host: new URL(u).hostname.toLowerCase() };
-            } catch (e) {
-                return { url: u, host: 'unknown' };
-            }
-        });
-
-        if (mode === 'sort_domain') {
-            withHost.sort((a, b) => a.host.localeCompare(b.host) || a.url.localeCompare(b.url));
-            return {
-                text: withHost.map(x => x.url).join('\n'),
-                hint: `已按域名排序（共 ${withHost.length} 条）`
-            };
+                return true;
+            });
         }
 
         const groups = new Map();
-        for (const item of withHost) {
-            if (!groups.has(item.host)) groups.set(item.host, []);
-            groups.get(item.host).push(item.url);
+        for (const u of urls) {
+            let host = '其他';
+            try {
+                host = new URL(u).hostname.toLowerCase();
+            } catch (e) {
+                host = '其他';
+            }
+            if (!groups.has(host)) groups.set(host, []);
+            groups.get(host).push(u);
         }
 
-        const blocks = [];
-        for (const [host, list] of groups.entries()) {
-            blocks.push(`[${host}] (${list.length})\n` + list.join('\n'));
+        let hosts = Array.from(groups.keys());
+        if (sortDomain) {
+            hosts.sort((a, b) => a.localeCompare(b));
         }
+
+        const blocks = hosts.map(h => {
+            const list = groups.get(h);
+            return `[${h}] (${list.length})\n` + list.join('\n');
+        });
+
         return {
             text: blocks.join('\n\n'),
-            hint: `已归类为 ${groups.size} 个域名分组`
+            hint: `已归类为 ${hosts.length} 个域名分组`
         };
     }
 
     function runCurrentTool() {
         try {
             let res;
-            if (currentMode === 'codec') res = processCodec();
-            else if (currentMode === 'clean') res = processClean();
-            else res = processBatch();
+            if (currentMode === 'extract') res = processExtract();
+            else if (currentMode === 'dedup') res = processDedup();
+            else res = processGroup();
             setOutput(res.text, res.hint, true);
             showToast('处理完成');
         } catch (err) {
@@ -718,13 +604,7 @@
     }
 
     function loadSample() {
-        if (currentMode === 'codec') {
-            document.getElementById('inputText').value = 'https://example.com/search?q=%E4%B8%AD%E6%96%87%E7%AC%94%E8%AE%B0&tag=%E6%95%B0%E6%8D%AE';
-        } else if (currentMode === 'clean') {
-            document.getElementById('inputText').value = 'https://example.com/article?id=108&utm_source=wechat&spm=a21bo&from=singlemessage';
-        } else {
-            document.getElementById('inputText').value = 'https://qjlxg.github.io/note-web/text_tool.htmlhttps://qjlxg.github.io/note-web/text_tool.html\nhttps://github.com/qjlxg\nhttps://qjlxg.github.io/note-web/';
-        }
+        document.getElementById('inputText').value = 'https://qjlxg.github.io/note-web/text_tool.htmlhttps://qjlxg.github.io/note-web/text_tool.html\nhttps://github.com/qjlxg\nhttps://qjlxg.github.io/note-web/';
         updateCounts();
         showToast('已填入示例数据');
     }

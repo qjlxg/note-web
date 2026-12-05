@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>极简时间工具集 (万年历节日倒计时 / 日期间隔 / 时间戳 / 周期与快捷格式)</title>
+    <title>极简时间工具集 (万年历节日倒计时 / 万年历月历 / 日期间隔 / 周期与快捷格式)</title>
     <style>
         :root {
             --bg-color: #f4f5f7;
@@ -266,6 +266,105 @@
             color: var(--danger-color);
         }
 
+        .cal-header-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .cal-month-title {
+            font-size: 15px;
+            font-weight: 700;
+        }
+
+        .cal-weekdays {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 6px;
+            text-align: center;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+
+        .cal-days {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 6px;
+        }
+
+        .cal-cell {
+            min-height: 74px;
+            border: 1px solid var(--border-soft);
+            border-radius: 8px;
+            background: var(--sub-bg);
+            padding: 6px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            cursor: pointer;
+            transition: all 0.12s;
+        }
+
+        .cal-cell:hover {
+            border-color: var(--primary-color);
+            background: var(--hover-bg);
+        }
+
+        .cal-cell.other-month {
+            opacity: 0.45;
+        }
+
+        .cal-cell.is-today {
+            border-color: var(--primary-color);
+            background: var(--active-bg);
+        }
+
+        .cal-cell.is-selected {
+            outline: 2px solid var(--primary-color);
+        }
+
+        .cal-top-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 4px;
+        }
+
+        .cal-solar-num {
+            font-size: 14px;
+            font-weight: 700;
+        }
+
+        .cal-wk-tag {
+            font-size: 10px;
+            color: var(--text-muted);
+        }
+
+        .cal-lunar-sub {
+            font-size: 11px;
+            color: var(--text-muted);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .cal-fest-badge {
+            font-size: 10px;
+            padding: 1px 5px;
+            border-radius: 6px;
+            background: rgba(9, 105, 218, 0.14);
+            color: var(--primary-color);
+            font-weight: 600;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            display: inline-block;
+            max-width: 100%;
+        }
+
         .card-title {
             font-size: 14px;
             font-weight: 600;
@@ -356,6 +455,10 @@
             .kv-table th {
                 width: 110px;
             }
+            .cal-cell {
+                min-height: 62px;
+                padding: 4px;
+            }
         }
     </style>
 </head>
@@ -373,8 +476,8 @@
 
 <nav class="nav-tabs">
     <button id="tabCalendar" class="active-tab" onclick="switchTab('calendar')">🏮 万年历与节日倒计时</button>
+    <button id="tabMonthCal" onclick="switchTab('monthcal')">🗓️ 万年历月历</button>
     <button id="tabDiff" onclick="switchTab('diff')">📅 日期间隔与推算</button>
-    <button id="tabTs" onclick="switchTab('ts')">🔢 时间戳与日期互转</button>
     <button id="tabCycle" onclick="switchTab('cycle')">⏳ 周期计算</button>
     <button id="tabQuick" onclick="switchTab('quick')">⚡ 快捷时间格式</button>
 </nav>
@@ -422,7 +525,41 @@
         </div>
     </section>
 
-    <!-- 1. 日期间隔与加减推算 -->
+    <!-- 1. 万年历月历（替换原时间戳互转） -->
+    <section id="panelMonthCal" class="tab-panel">
+        <div class="card">
+            <div class="cal-header-bar">
+                <div class="row">
+                    <button onclick="changeMonth(-1)">◀ 上一月</button>
+                    <span id="calMonthTitle" class="cal-month-title">-</span>
+                    <button onclick="changeMonth(1)">下一月 ▶</button>
+                    <button class="primary" onclick="jumpToTodayMonth()">回到今天</button>
+                </div>
+                <span class="hint">点击任意日期格子查看公历、周几、农历与节日/节气</span>
+            </div>
+
+            <div class="cal-weekdays">
+                <div>周日</div>
+                <div>周一</div>
+                <div>周二</div>
+                <div>周三</div>
+                <div>周四</div>
+                <div>周五</div>
+                <div>周六</div>
+            </div>
+
+            <div id="calDaysGrid" class="cal-days"></div>
+        </div>
+
+        <div class="card">
+            <div class="card-title">
+                <span>📌 选中日期详情</span>
+            </div>
+            <div id="selectedDayDetail" class="result-box mono">-</div>
+        </div>
+    </section>
+
+    <!-- 2. 日期间隔与加减推算 -->
     <section id="panelDiff" class="tab-panel">
         <div class="grid-2">
             <div class="card">
@@ -453,29 +590,6 @@
                 </div>
                 <div id="addResultBox" class="result-box mono">-</div>
             </div>
-        </div>
-    </section>
-
-    <!-- 2. 时间戳与日期时间互转 -->
-    <section id="panelTs" class="tab-panel">
-        <div class="card">
-            <div class="card-title">
-                <span>🔢 Unix 时间戳与日期时间互转</span>
-                <div class="row">
-                    <button onclick="fillNowTs()">填入当前时间戳</button>
-                    <button class="primary" onclick="convertTs()">开始转换</button>
-                </div>
-            </div>
-            <div class="hint">支持输入 10 位秒级时间戳、13 位毫秒级时间戳，或日期时间（如 2026-12-05 18:30:00）。</div>
-            <div class="row">
-                <input type="text" id="tsInput" class="mono" style="flex: 1; min-width: 220px;" placeholder="输入时间戳或日期时间...">
-            </div>
-            <table class="kv-table">
-                <tr><th>10 位秒级时间戳</th><td id="tsSec" class="mono">-</td></tr>
-                <tr><th>13 位毫秒级时间戳</th><td id="tsMs" class="mono">-</td></tr>
-                <tr><th>本地时间</th><td id="tsLocal" class="mono">-</td></tr>
-                <tr><th>UTC 时间</th><td id="tsUtc" class="mono">-</td></tr>
-            </table>
         </div>
     </section>
 
@@ -533,8 +647,8 @@
     const THEME_KEY = 'gh_time_tool_theme_v1';
     const CUSTOM_CD_KEY = 'gh_time_tool_custom_countdowns_v1';
     const WEEKDAYS = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
+    const SHORT_WEEKDAYS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
 
-    // 常见节日与节气（覆盖 2026 年末至 2027 年主要节点）
     const BUILTIN_EVENTS = [
         { name: '大雪', date: '2026-12-07', kind: 'jieqi' },
         { name: '国家公祭日', date: '2026-12-13', kind: 'festival' },
@@ -581,6 +695,10 @@
         { name: '小雪', date: '2027-11-22', kind: 'jieqi' }
     ];
 
+    let viewYear = new Date().getFullYear();
+    let viewMonth = new Date().getMonth(); // 0-11
+    let selectedYmd = formatDateYmd(new Date());
+
     function pad2(n) {
         return String(n).padStart(2, '0');
     }
@@ -621,6 +739,39 @@
         }
     }
 
+    function getLunarShortDay(dateObj) {
+        try {
+            const fmt = new Intl.DateTimeFormat('zh-CN-u-ca-chinese', {
+                month: 'short',
+                day: 'numeric'
+            });
+            const parts = fmt.formatToParts(dateObj);
+            const dayPart = parts.find(p => p.type === 'day');
+            const monthPart = parts.find(p => p.type === 'month');
+            if (dayPart && (dayPart.value === '初一' || dayPart.value === '一')) {
+                return monthPart ? monthPart.value : dayPart.value;
+            }
+            return dayPart ? dayPart.value : fmt.format(dateObj);
+        } catch (e) {
+            return '';
+        }
+    }
+
+    function getHolidayNamesOnDate(ymdStr) {
+        const names = [];
+        BUILTIN_EVENTS.forEach(ev => {
+            if (ev.date === ymdStr && !names.includes(ev.name)) {
+                names.push(ev.name);
+            }
+        });
+        loadCustomCountdowns().forEach(ev => {
+            if (ev.date === ymdStr && !names.includes(ev.name)) {
+                names.push(ev.name);
+            }
+        });
+        return names;
+    }
+
     function loadCustomCountdowns() {
         try {
             const raw = localStorage.getItem(CUSTOM_CD_KEY);
@@ -652,12 +803,14 @@
         saveCustomCountdowns(list);
         document.getElementById('customTitleInput').value = '';
         renderHolidayList();
+        renderMonthCalendar();
     }
 
     function removeCustomCountdown(id) {
         const list = loadCustomCountdowns().filter(item => item.id !== id);
         saveCustomCountdowns(list);
         renderHolidayList();
+        renderMonthCalendar();
     }
 
     function formatDiffCountdown(targetMidnightMs, nowMs) {
@@ -775,6 +928,90 @@
         }).join('');
     }
 
+    function changeMonth(delta) {
+        const d = new Date(viewYear, viewMonth + delta, 1);
+        viewYear = d.getFullYear();
+        viewMonth = d.getMonth();
+        renderMonthCalendar();
+    }
+
+    function jumpToTodayMonth() {
+        const now = new Date();
+        viewYear = now.getFullYear();
+        viewMonth = now.getMonth();
+        selectedYmd = formatDateYmd(now);
+        renderMonthCalendar();
+    }
+
+    function selectCalendarDay(ymdStr) {
+        selectedYmd = ymdStr;
+        renderMonthCalendar();
+    }
+
+    function renderSelectedDayDetail() {
+        const d = parseDateOnly(selectedYmd) || new Date();
+        const now = new Date();
+        const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+        const diffDays = Math.round((d.getTime() - todayMidnight) / 86400000);
+        const relText = diffDays === 0
+            ? '今天'
+            : (diffDays > 0 ? `距离今天还有 ${diffDays} 天` : `距今天已过去 ${Math.abs(diffDays)} 天`);
+        const festNames = getHolidayNamesOnDate(formatDateYmd(d));
+
+        document.getElementById('selectedDayDetail').textContent = [
+            `公历日期: ${formatDateChinese(d)} (${formatDateYmd(d)})`,
+            `周几/星期: ${WEEKDAYS[d.getDay()]} (${SHORT_WEEKDAYS[d.getDay()]})`,
+            `农历信息: ${getLunarText(d)}`,
+            `节日/节气: ${festNames.length ? festNames.join('、') : '无特殊标注'}`,
+            `相对今天: ${relText}`
+        ].join('\n');
+    }
+
+    function renderMonthCalendar() {
+        const now = new Date();
+        const todayYmd = formatDateYmd(now);
+        document.getElementById('calMonthTitle').textContent = `${viewYear}年${pad2(viewMonth + 1)}月`;
+
+        const firstOfMonth = new Date(viewYear, viewMonth, 1);
+        const startWeekday = firstOfMonth.getDay(); // 0=Sun
+        const startDate = new Date(viewYear, viewMonth, 1 - startWeekday);
+
+        const cells = [];
+        for (let i = 0; i < 42; i++) {
+            const cur = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate() + i);
+            const ymd = formatDateYmd(cur);
+            const isOtherMonth = cur.getMonth() !== viewMonth;
+            const isToday = ymd === todayYmd;
+            const isSelected = ymd === selectedYmd;
+            const festNames = getHolidayNamesOnDate(ymd);
+            const lunarShort = getLunarShortDay(cur);
+
+            const cls = [
+                'cal-cell',
+                isOtherMonth ? 'other-month' : '',
+                isToday ? 'is-today' : '',
+                isSelected ? 'is-selected' : ''
+            ].filter(Boolean).join(' ');
+
+            const festHtml = festNames.length > 0
+                ? `<span class="cal-fest-badge" title="${festNames.join(' / ')}">${festNames[0]}</span>`
+                : `<span class="cal-lunar-sub">${lunarShort}</span>`;
+
+            cells.push(`
+                <div class="${cls}" onclick="selectCalendarDay('${ymd}')">
+                    <div class="cal-top-row">
+                        <span class="cal-solar-num">${cur.getDate()}</span>
+                        <span class="cal-wk-tag">${SHORT_WEEKDAYS[cur.getDay()]}</span>
+                    </div>
+                    <div>${festHtml}</div>
+                </div>
+            `);
+        }
+
+        document.getElementById('calDaysGrid').innerHTML = cells.join('');
+        renderSelectedDayDetail();
+    }
+
     window.addEventListener('DOMContentLoaded', () => {
         if (localStorage.getItem(THEME_KEY) === 'dark') {
             document.body.classList.add('dark');
@@ -790,15 +1027,14 @@
         document.getElementById('diffEnd').value = formatDateYmd(nextMonth);
         document.getElementById('addBaseDate').value = todayStr;
         document.getElementById('cycleStartInput').value = todayStr;
-        document.getElementById('tsInput').value = String(Math.floor(now.getTime() / 1000));
 
         renderHolidayList();
+        renderMonthCalendar();
         updateAlmanacAndCountdowns();
         setInterval(updateAlmanacAndCountdowns, 1000);
 
         calcDateDiff();
         calcDateAdd();
-        convertTs();
         calcCycle();
         refreshQuickFormats();
     });
@@ -810,12 +1046,13 @@
     }
 
     function switchTab(tab) {
-        const map = { calendar: 'Calendar', diff: 'Diff', ts: 'Ts', cycle: 'Cycle', quick: 'Quick' };
+        const map = { calendar: 'Calendar', monthcal: 'MonthCal', diff: 'Diff', cycle: 'Cycle', quick: 'Quick' };
         Object.keys(map).forEach(k => {
             const cap = map[k];
             document.getElementById('tab' + cap).classList.toggle('active-tab', k === tab);
             document.getElementById('panel' + cap).classList.toggle('show', k === tab);
         });
+        if (tab === 'monthcal') renderMonthCalendar();
         if (tab === 'quick') refreshQuickFormats();
     }
 
@@ -854,37 +1091,6 @@
             `推算结果: ${formatDateYmd(target)} (${WEEKDAYS[target.getDay()]}) · ${getLunarText(target)}`,
             `基准日期: ${formatDateYmd(base)} (${WEEKDAYS[base.getDay()]}) ${Math.trunc(days) >= 0 ? '+' : ''}${Math.trunc(days)} 天`
         ].join('\n');
-    }
-
-    function fillNowTs() {
-        document.getElementById('tsInput').value = String(Math.floor(Date.now() / 1000));
-        convertTs();
-    }
-
-    function convertTs() {
-        const raw = document.getElementById('tsInput').value.trim();
-        let d = null;
-        if (/^-?\d{10}$/.test(raw)) {
-            d = new Date(Number(raw) * 1000);
-        } else if (/^-?\d{13}$/.test(raw)) {
-            d = new Date(Number(raw));
-        } else if (raw) {
-            const candidate = new Date(raw.replace(' ', 'T'));
-            if (!Number.isNaN(candidate.getTime())) d = candidate;
-        }
-
-        if (!d || Number.isNaN(d.getTime())) {
-            ['tsSec', 'tsMs', 'tsLocal', 'tsUtc'].forEach(id => {
-                document.getElementById(id).innerHTML = '<span class="err-text">格式无效</span>';
-            });
-            return;
-        }
-
-        const ms = d.getTime();
-        document.getElementById('tsSec').textContent = String(Math.floor(ms / 1000));
-        document.getElementById('tsMs').textContent = String(ms);
-        document.getElementById('tsLocal').textContent = `${formatDateTimeFull(d)} (${WEEKDAYS[d.getDay()]})`;
-        document.getElementById('tsUtc').textContent = d.toISOString().replace('T', ' ').slice(0, 19) + ' UTC';
     }
 
     function calcCycle() {

@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Note-Web 工具箱总导航</title>
+    <style>
+        :root {
+            --bg-color: #f4f5f7;
+            --panel-bg: #ffffff;
+            --sub-bg: #fafbfc;
+            --hover-bg: #f0f3f6;
+            --active-bg: #ddf4ff;
+            --text-main: #1f2328;
+            --text-muted: #656d76;
+            --border-color: #d0d7de;
+            --border-soft: #e6ebf0;
+            --primary-color: #0969da;
+            --primary-hover: #0550ae;
+            --success-color: #1a7f37;
+            --star-color: #bf8700;
+        }
+
+        body.dark {
+            --bg-color: #0d1117;
+            --panel-bg: #161b22;
+            --sub-bg: #0d1117;
+            --hover-bg: #21262d;
+            --active-bg: #1f3a5f;
+            --text-main: #e6edf3;
+            --text-muted: #8b949e;
+            --border-color: #30363d;
+            --border-soft: #21262d;
+            --primary-color: #2f81f7;
+            --primary-hover: #1f6feb;
+            --success-color: #3fb950;
+            --star-color: #d29922;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+            background: var(--bg-color);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            background: var(--panel-bg);
+            border-bottom: 1px solid var(--border-color);
+            padding: 12px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .brand h1 {
+            font-size: 16px;
+            font-weight: 700;
+        }
+
+        .badge {
+            font-size: 12px;
+            padding: 2px 8px;
+            border-radius: 12px;
+            background: rgba(26, 127, 55, 0.14);
+            color: var(--success-color);
+            font-weight: 500;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        button,
+        a.btn-link {
+            padding: 6px 12px;
+            border-radius: 6px;
+            border: 1px solid var(--border-color);
+            background: var(--hover-bg);
+            color: var(--text-main);
+            font-size: 12px;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            transition: all 0.15s;
+        }
+
+        button:hover,
+        a.btn-link:hover {
+            background: var(--active-bg);
+        }
+
+        button.primary,
+        a.btn-primary {
+            background: var(--primary-color);
+            color: #ffffff;
+            border-color: var(--primary-color);
+            font-weight: 600;
+        }
+
+        button.primary:hover,
+        a.btn-primary:hover {
+            background: var(--primary-hover);
+        }
+
+        button.active-filter {
+            background: var(--primary-color);
+            color: #ffffff;
+            border-color: var(--primary-color);
+            font-weight: 600;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            flex: 1;
+        }
+
+        .filter-bar {
+            background: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .filter-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        input[type="search"] {
+            padding: 6px 10px;
+            border-radius: 6px;
+            border: 1px solid var(--border-color);
+            background: var(--sub-bg);
+            color: var(--text-main);
+            font-size: 13px;
+            min-width: 220px;
+            outline: none;
+        }
+
+        input[type="search"]:focus {
+            border-color: var(--primary-color);
+        }
+
+        .tool-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
+            gap: 14px;
+        }
+
+        .tool-card {
+            background: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .tool-top {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .tool-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .tool-title {
+            font-size: 15px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .star-btn {
+            padding: 3px 7px;
+            font-size: 12px;
+        }
+
+        .star-btn.starred {
+            color: var(--star-color);
+            border-color: var(--star-color);
+        }
+
+        .tool-file {
+            font-size: 12px;
+            color: var(--text-muted);
+            font-family: Consolas, Monaco, "SFMono-Regular", "PingFang SC", "Microsoft YaHei", monospace;
+        }
+
+        .tool-desc {
+            font-size: 13px;
+            color: var(--text-muted);
+            line-height: 1.55;
+        }
+
+        .tool-tags {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .tag {
+            font-size: 11px;
+            padding: 2px 7px;
+            border-radius: 10px;
+            background: var(--sub-bg);
+            border: 1px solid var(--border-soft);
+            color: var(--text-muted);
+        }
+
+        .tool-foot {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding-top: 8px;
+            border-top: 1px solid var(--border-soft);
+        }
+
+        .empty-tip {
+            background: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 24px;
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 13px;
+        }
+
+        footer {
+            text-align: center;
+            padding: 12px 16px;
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        @media (max-width: 600px) {
+            input[type="search"] {
+                width: 100%;
+                min-width: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="brand">
+        <h1>🧰 Note-Web 工具箱总导航</h1>
+        <span class="badge">纯前端单页集合</span>
+    </div>
+    <div class="header-actions">
+        <a class="btn-link" href="./index.html" target="_blank" rel="noopener noreferrer">📓 笔记本主页</a>
+        <button onclick="toggleOpenMode()" id="openModeBtn">🗗 新标签打开</button>
+        <button onclick="toggleTheme()" id="themeBtn">🌙 夜间</button>
+    </div>
+</header>
+
+<main class="container">
+    <section class="filter-bar">
+        <div class="filter-group">
+            <button id="fltAll" class="active-filter" onclick="setCategory('all')">全部工具 (4)</button>
+            <button id="fltFav" onclick="setCategory('fav')">⭐ 已收藏</button>
+            <button id="fltText" onclick="setCategory('text')">文本/数据</button>
+            <button id="fltNet" onclick="setCategory('net')">网络/换算</button>
+            <button id="fltTime" onclick="setCategory('time')">时间/日历</button>
+        </div>
+        <div class="filter-group">
+            <input type="search" id="searchInput" placeholder="搜索工具名称或功能，如 JSON、DNS、农历..." oninput="renderTools()">
+        </div>
+    </section>
+
+    <section id="toolGrid" class="tool-grid"></section>
+    <div id="emptyTip" class="empty-tip" style="display: none;">没有匹配的小工具，试试清空搜索词或切换分类。</div>
+</main>
+
+<footer>
+    托管于 GitHub Pages · 各工具均为独立单文件 HTML，数据与偏好优先保存在本地浏览器中
+</footer>
+
+<script>
+    const THEME_KEY = 'gh_tools_hub_theme_v1';
+    const FAV_KEY = 'gh_tools_hub_favs_v1';
+    const OPEN_MODE_KEY = 'gh_tools_hub_open_blank_v1';
+
+    const TOOLS = [
+        {
+            id: 'text_tool',
+            icon: '📝',
+            name: '文本处理小工具',
+            file: 'text_tool.html',
+            category: 'text',
+            desc: '支持 JSON 格式化/压缩、全局与连续按行去重、粘连文本拆分、提取关键词与高频词统计、行排序与批量整理。',
+            tags: ['JSON', '去重拆分', '关键词', '文本整理']
+        },
+        {
+            id: 'net_tool',
+            icon: '🌐',
+            name: '网络与换算工具箱',
+            file: 'net_tool.html',
+            category: 'net',
+            desc: '支持公网 IP 与 IPv4/IPv6 归属查询、A/CNAME/MX/TXT/AAAA 记录解析、IPv4/IPv6 子网划分，以及 IP、容量、带宽、进制与时间戳换算。',
+            tags: ['公网IP', 'DNS解析', '子网划分', '进制与换算']
+        },
+        {
+            id: 'url_tool',
+            icon: '🔗',
+            name: '网址工具集',
+            file: 'url_tool.html',
+            category: 'text',
+            desc: '支持 URL 编码/解码、链接结构拆解与追踪参数清理、从杂乱或同行粘连文本中批量提取网址、去重、补全协议与按域名归类。',
+            tags: ['URL编解码', '参数清理', '批量提取', '域名归类']
+        },
+        {
+            id: 'time_tool',
+            icon: '⏰',
+            name: '时间工具集',
+            file: 'time_tool.html',
+            category: 'time',
+            desc: '集成万年历公历/农历与节假日/节气倒计时、自定义倒计时、日期间隔与加减推算、时间戳互转、周期计算与快捷时间格式复制。',
+            tags: ['万年历农历', '节日倒计时', '日期推算', '时间戳']
+        }
+    ];
+
+    let activeCategory = 'all';
+    let openInNewTab = true;
+
+    function loadFavs() {
+        try {
+            const raw = localStorage.getItem(FAV_KEY);
+            const arr = raw ? JSON.parse(raw) : [];
+            return new Set(Array.isArray(arr) ? arr : []);
+        } catch (e) {
+            return new Set();
+        }
+    }
+
+    function saveFavs(setObj) {
+        localStorage.setItem(FAV_KEY, JSON.stringify(Array.from(setObj)));
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+        if (localStorage.getItem(THEME_KEY) === 'dark') {
+            document.body.classList.add('dark');
+            document.getElementById('themeBtn').textContent = '☀️ 日间';
+        }
+        const savedOpenMode = localStorage.getItem(OPEN_MODE_KEY);
+        if (savedOpenMode === 'self') {
+            openInNewTab = false;
+            document.getElementById('openModeBtn').textContent = '📄 当前页打开';
+        }
+        renderTools();
+    });
+
+    function toggleTheme() {
+        const dark = document.body.classList.toggle('dark');
+        localStorage.setItem(THEME_KEY, dark ? 'dark' : 'light');
+        document.getElementById('themeBtn').textContent = dark ? '☀️ 日间' : '🌙 夜间';
+    }
+
+    function toggleOpenMode() {
+        openInNewTab = !openInNewTab;
+        localStorage.setItem(OPEN_MODE_KEY, openInNewTab ? 'blank' : 'self');
+        document.getElementById('openModeBtn').textContent = openInNewTab ? '🗗 新标签打开' : '📄 当前页打开';
+        renderTools();
+    }
+
+    function setCategory(cat) {
+        activeCategory = cat;
+        const map = {
+            all: 'fltAll',
+            fav: 'fltFav',
+            text: 'fltText',
+            net: 'fltNet',
+            time: 'fltTime'
+        };
+        Object.keys(map).forEach(k => {
+            document.getElementById(map[k]).classList.toggle('active-filter', k === cat);
+        });
+        renderTools();
+    }
+
+    function toggleFav(id) {
+        const favs = loadFavs();
+        if (favs.has(id)) favs.delete(id);
+        else favs.add(id);
+        saveFavs(favs);
+        renderTools();
+    }
+
+    function renderTools() {
+        const kw = document.getElementById('searchInput').value.trim().toLowerCase();
+        const favs = loadFavs();
+
+        const filtered = TOOLS.filter(item => {
+            if (activeCategory === 'fav' && !favs.has(item.id)) return false;
+            if (activeCategory !== 'all' && activeCategory !== 'fav' && item.category !== activeCategory) return false;
+            if (!kw) return true;
+            const hay = `${item.name} ${item.file} ${item.desc} ${item.tags.join(' ')}`.toLowerCase();
+            return hay.includes(kw);
+        });
+
+        const grid = document.getElementById('toolGrid');
+        const emptyTip = document.getElementById('emptyTip');
+
+        if (filtered.length === 0) {
+            grid.innerHTML = '';
+            emptyTip.style.display = 'block';
+            return;
+        }
+        emptyTip.style.display = 'none';
+
+        const targetAttr = openInNewTab ? ' target="_blank" rel="noopener noreferrer"' : '';
+        grid.innerHTML = filtered.map(item => {
+            const isFav = favs.has(item.id);
+            return `
+                <article class="tool-card">
+                    <div class="tool-top">
+                        <div class="tool-head">
+                            <div class="tool-title">
+                                <span>${item.icon}</span>
+                                <span>${item.name}</span>
+                            </div>
+                            <button class="star-btn ${isFav ? 'starred' : ''}" onclick="toggleFav('${item.id}')" title="收藏或取消收藏">
+                                ${isFav ? '★ 已收藏' : '☆ 收藏'}
+                            </button>
+                        </div>
+                        <div class="tool-file">./${item.file}</div>
+                        <p class="tool-desc">${item.desc}</p>
+                        <div class="tool-tags">
+                            ${item.tags.map(t => `<span class="tag">${t}</span>`).join('')}
+                        </div>
+                    </div>
+                    <div class="tool-foot">
+                        <span class="tool-file">${item.file}</span>
+                        <a class="btn-link btn-primary" href="./${item.file}"${targetAttr}>打开工具 →</a>
+                    </div>
+                </article>
+            `;
+        }).join('');
+    }
+</script>
+
+</body>
+</html>

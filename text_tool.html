@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>极简文本处理小工具 (JSON格式化 / 按行去重 / 提取关键词)</title>
+    <title>极简文本处理小工具 (JSON格式化 / 按行去重 / 提取关键词 / 文本整理)</title>
     <style>
         :root {
             --bg-color: #f4f5f7;
@@ -148,14 +148,20 @@
             border-radius: 8px;
             padding: 10px 12px;
             display: none;
-            flex-wrap: wrap;
-            gap: 12px;
-            align-items: center;
+            flex-direction: column;
+            gap: 8px;
             font-size: 12px;
         }
 
         .options-bar.show {
             display: flex;
+        }
+
+        .opt-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            align-items: center;
         }
 
         .opt-group {
@@ -291,55 +297,120 @@
         <button id="tabJson" class="active-tab" onclick="switchMode('json')">🧩 JSON 格式化</button>
         <button id="tabDedup" onclick="switchMode('dedup')">🧹 按行去重</button>
         <button id="tabKeyword" onclick="switchMode('keyword')">🔎 提取关键词</button>
+        <button id="tabFormat" onclick="switchMode('format')">✍️ 文本整理</button>
         <button class="primary" onclick="runCurrentTool()">▶️ 执行处理</button>
     </div>
 
     <!-- JSON 格式化选项 -->
     <div id="optsJson" class="options-bar show">
-        <div class="opt-group">
-            <span>缩进空格：</span>
-            <select id="jsonIndent">
-                <option value="2" selected>2 空格</option>
-                <option value="4">4 空格</option>
-                <option value="0">紧凑压缩（单行）</option>
-            </select>
-        </div>
-        <div class="opt-group">
-            <label><input type="checkbox" id="jsonSortKeys"> 字母排序键名</label>
-        </div>
-        <div class="opt-group">
-            <button onclick="runJsonMinify()">🗜️ 一键压缩</button>
+        <div class="opt-row">
+            <div class="opt-group">
+                <span>缩进空格：</span>
+                <select id="jsonIndent">
+                    <option value="2" selected>2 空格</option>
+                    <option value="4">4 空格</option>
+                    <option value="0">紧凑压缩（单行）</option>
+                </select>
+            </div>
+            <div class="opt-group">
+                <label><input type="checkbox" id="jsonSortKeys"> 字母排序键名</label>
+            </div>
+            <div class="opt-group">
+                <button onclick="runJsonMinify()">🗜️ 一键压缩</button>
+            </div>
         </div>
     </div>
 
     <!-- 按行去重选项 -->
     <div id="optsDedup" class="options-bar">
-        <div class="opt-group">
-            <label><input type="checkbox" id="dedupTrim" checked> 忽略每行首尾空格</label>
-            <label><input type="checkbox" id="dedupIgnoreEmpty" checked> 忽略空行</label>
-            <label><input type="checkbox" id="dedupCaseInsensitive"> 忽略大小写</label>
-            <label><input type="checkbox" id="dedupShowCount"> 附带重复次数统计</label>
+        <div class="opt-row">
+            <div class="opt-group">
+                <span>去重范围：</span>
+                <select id="dedupScope">
+                    <option value="all" selected>去除所有重复行（保留首次顺序）</option>
+                    <option value="consecutive">只去除连续重复行（相邻相同合并）</option>
+                </select>
+            </div>
+            <div class="opt-group">
+                <label><input type="checkbox" id="dedupTrim" checked> 忽略每行首尾空格</label>
+                <label><input type="checkbox" id="dedupIgnoreEmpty" checked> 忽略空行</label>
+                <label><input type="checkbox" id="dedupCaseInsensitive"> 忽略大小写</label>
+                <label><input type="checkbox" id="dedupShowCount"> 附带重复次数统计</label>
+            </div>
+        </div>
+        <div class="opt-row">
+            <div class="opt-group">
+                <label><input type="checkbox" id="dedupSplitSelfRepeat" checked> 拆分行内自拼接重复（如 AA / 3.152623.15262）</label>
+                <label><input type="checkbox" id="dedupSplitDelimiters"> 按常见分隔符拆行（逗号/分号/竖线/空白）</label>
+            </div>
+        </div>
+        <div class="opt-row">
+            <div class="opt-group">
+                <label><input type="checkbox" id="dedupSplitPrefix"> 指定前导词前自动换行：</label>
+                <input type="text" id="dedupPrefixList" value="https://, http://" placeholder="例如: https://, http://, #标签" style="width: 240px;">
+            </div>
         </div>
     </div>
 
     <!-- 提取关键词选项 -->
     <div id="optsKeyword" class="options-bar">
-        <div class="opt-group">
-            <span>关键词（逗号/空格/换行分隔）：</span>
-            <input type="text" id="kwInput" placeholder="例如: error, timeout, 订单" style="width: 220px;">
+        <div class="opt-row">
+            <div class="opt-group">
+                <span>关键词（逗号/空格/换行分隔）：</span>
+                <input type="text" id="kwInput" placeholder="例如: error, timeout, 订单" style="width: 220px;">
+            </div>
+            <div class="opt-group">
+                <span>提取模式：</span>
+                <select id="kwMode">
+                    <option value="lines" selected>提取包含关键词的整行</option>
+                    <option value="matches">仅提取匹配到的关键词词条</option>
+                    <option value="topfreq">自动统计高频词（无关键词时可用）</option>
+                </select>
+            </div>
+            <div class="opt-group">
+                <label><input type="checkbox" id="kwCaseInsensitive"> 忽略大小写</label>
+                <span>高频词最少字数：</span>
+                <input type="number" id="kwMinLen" value="2" min="1" max="20" style="width: 58px;">
+            </div>
         </div>
-        <div class="opt-group">
-            <span>提取模式：</span>
-            <select id="kwMode">
-                <option value="lines" selected>提取包含关键词的整行</option>
-                <option value="matches">仅提取匹配到的关键词词条</option>
-                <option value="topfreq">自动统计高频词（无关键词时可用）</option>
-            </select>
+    </div>
+
+    <!-- 文本整理选项 -->
+    <div id="optsFormat" class="options-bar">
+        <div class="opt-row">
+            <div class="opt-group">
+                <span>行排序/重排：</span>
+                <select id="fmtSortMode">
+                    <option value="none" selected>保持原顺序</option>
+                    <option value="asc">按字符升序 (A-Z / 0-9)</option>
+                    <option value="desc">按字符降序 (Z-A / 9-0)</option>
+                    <option value="reverse">整段倒序（行反转）</option>
+                    <option value="shuffle">随机打乱行顺序</option>
+                </select>
+            </div>
+            <div class="opt-group">
+                <span>大小写转换：</span>
+                <select id="fmtCaseMode">
+                    <option value="none" selected>不变</option>
+                    <option value="upper">全部大写 (UPPER)</option>
+                    <option value="lower">全部小写 (lower)</option>
+                </select>
+            </div>
+            <div class="opt-group">
+                <label><input type="checkbox" id="fmtTrimLines"> 每行去首尾空格</label>
+                <label><input type="checkbox" id="fmtRemoveEmpty"> 删除空行</label>
+                <label><input type="checkbox" id="fmtAddLineNum"> 添加行号</label>
+            </div>
         </div>
-        <div class="opt-group">
-            <label><input type="checkbox" id="kwCaseInsensitive"> 忽略大小写</label>
-            <span>高频词最少字数：</span>
-            <input type="number" id="kwMinLen" value="2" min="1" max="20" style="width: 58px;">
+        <div class="opt-row">
+            <div class="opt-group">
+                <span>行前缀：</span>
+                <input type="text" id="fmtPrefix" placeholder="例如: - " style="width: 120px;">
+                <span>行后缀：</span>
+                <input type="text" id="fmtSuffix" placeholder="例如: ," style="width: 120px;">
+                <span>多行合并分隔符：</span>
+                <input type="text" id="fmtJoinSep" placeholder="默认换行，如 , 或 |" style="width: 140px;">
+            </div>
         </div>
     </div>
 </section>
@@ -412,12 +483,20 @@
         document.getElementById('tabJson').classList.toggle('active-tab', mode === 'json');
         document.getElementById('tabDedup').classList.toggle('active-tab', mode === 'dedup');
         document.getElementById('tabKeyword').classList.toggle('active-tab', mode === 'keyword');
+        document.getElementById('tabFormat').classList.toggle('active-tab', mode === 'format');
 
         document.getElementById('optsJson').classList.toggle('show', mode === 'json');
         document.getElementById('optsDedup').classList.toggle('show', mode === 'dedup');
         document.getElementById('optsKeyword').classList.toggle('show', mode === 'keyword');
+        document.getElementById('optsFormat').classList.toggle('show', mode === 'format');
 
-        showToast(`已切换到：${mode === 'json' ? 'JSON 格式化' : mode === 'dedup' ? '按行去重' : '提取关键词'}`);
+        const modeNames = {
+            json: 'JSON 格式化',
+            dedup: '按行去重',
+            keyword: '提取关键词',
+            format: '文本整理'
+        };
+        showToast(`已切换到：${modeNames[mode] || mode}`);
     }
 
     function sortObjectKeys(value) {
@@ -462,50 +541,160 @@
         }
     }
 
+    function escapeRegExp(str) {
+        return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }
+
+    function splitSelfRepeatedToken(token) {
+        const trimmed = String(token || '').trim();
+        if (trimmed.length < 4) return [trimmed];
+
+        for (let unitLen = 2; unitLen <= Math.floor(trimmed.length / 2); unitLen++) {
+            if (trimmed.length % unitLen !== 0) continue;
+            const unit = trimmed.slice(0, unitLen);
+            const repeatCount = trimmed.length / unitLen;
+            if (repeatCount >= 2 && unit.repeat(repeatCount) === trimmed) {
+                return Array(repeatCount).fill(unit);
+            }
+        }
+        return [trimmed];
+    }
+
+    function expandLineByRules(line, opts) {
+        let segments = [line];
+
+        if (opts.splitPrefix && opts.prefixes.length > 0) {
+            const prefixPattern = new RegExp(`(${opts.prefixes.map(escapeRegExp).join('|')})`, 'g');
+            const nextSegments = [];
+            for (const seg of segments) {
+                const replaced = seg.replace(prefixPattern, '\n$1');
+                for (const part of replaced.split('\n')) {
+                    if (part.trim().length > 0) {
+                        nextSegments.push(part);
+                    }
+                }
+            }
+            segments = nextSegments;
+        }
+
+        if (opts.splitDelimiters) {
+            const nextSegments = [];
+            for (const seg of segments) {
+                for (const part of seg.split(/[,，;；|\t]+|\s+/)) {
+                    if (part.trim().length > 0) {
+                        nextSegments.push(part);
+                    }
+                }
+            }
+            segments = nextSegments;
+        }
+
+        if (opts.splitSelfRepeat) {
+            const nextSegments = [];
+            for (const seg of segments) {
+                const parts = splitSelfRepeatedToken(seg);
+                nextSegments.push(...parts);
+            }
+            segments = nextSegments;
+        }
+
+        return segments;
+    }
+
     function processDedup() {
         const raw = document.getElementById('inputText').value;
+        const scope = document.getElementById('dedupScope').value;
         const trimLines = document.getElementById('dedupTrim').checked;
         const ignoreEmpty = document.getElementById('dedupIgnoreEmpty').checked;
         const caseInsensitive = document.getElementById('dedupCaseInsensitive').checked;
         const showCount = document.getElementById('dedupShowCount').checked;
+        const splitSelfRepeat = document.getElementById('dedupSplitSelfRepeat').checked;
+        const splitDelimiters = document.getElementById('dedupSplitDelimiters').checked;
+        const splitPrefix = document.getElementById('dedupSplitPrefix').checked;
+        const prefixes = document.getElementById('dedupPrefixList').value
+            .split(/[,，\n]+/)
+            .map(s => s.trim())
+            .filter(Boolean);
 
-        const lines = raw.split(/\r?\n/);
-        const seenMap = new Map();
-        const order = [];
+        const rawLines = raw.split(/\r?\n/);
+        const expandedLines = [];
+
+        for (const rawLine of rawLines) {
+            const pieces = expandLineByRules(rawLine, {
+                splitSelfRepeat,
+                splitDelimiters,
+                splitPrefix,
+                prefixes
+            });
+            expandedLines.push(...pieces);
+        }
+
+        const filteredLines = [];
         let skippedEmpty = 0;
-
-        for (const rawLine of lines) {
-            const line = trimLines ? rawLine.trim() : rawLine;
+        for (const rawItem of expandedLines) {
+            const line = trimLines ? rawItem.trim() : rawItem;
             if (ignoreEmpty && line.length === 0) {
                 skippedEmpty++;
                 continue;
             }
-            const key = caseInsensitive ? line.toLowerCase() : line;
-            if (!seenMap.has(key)) {
-                seenMap.set(key, { text: line, count: 1 });
-                order.push(key);
-            } else {
-                seenMap.get(key).count += 1;
+            filteredLines.push(line);
+        }
+
+        const resultLines = [];
+        if (scope === 'consecutive') {
+            let prevKey = null;
+            let runCount = 0;
+            let currentText = '';
+
+            const flushRun = () => {
+                if (prevKey === null) return;
+                if (showCount && runCount > 1) {
+                    resultLines.push(`${currentText} (连续重复 ${runCount} 次)`);
+                } else {
+                    resultLines.push(currentText);
+                }
+            };
+
+            for (const line of filteredLines) {
+                const key = caseInsensitive ? line.toLowerCase() : line;
+                if (key === prevKey) {
+                    runCount++;
+                } else {
+                    flushRun();
+                    prevKey = key;
+                    currentText = line;
+                    runCount = 1;
+                }
+            }
+            flushRun();
+        } else {
+            const seenMap = new Map();
+            const order = [];
+            for (const line of filteredLines) {
+                const key = caseInsensitive ? line.toLowerCase() : line;
+                if (!seenMap.has(key)) {
+                    seenMap.set(key, { text: line, count: 1 });
+                    order.push(key);
+                } else {
+                    seenMap.get(key).count += 1;
+                }
+            }
+            for (const key of order) {
+                const item = seenMap.get(key);
+                if (showCount && item.count > 1) {
+                    resultLines.push(`${item.text} (重复 ${item.count} 次)`);
+                } else {
+                    resultLines.push(item.text);
+                }
             }
         }
 
-        const resultLines = order.map(key => {
-            const item = seenMap.get(key);
-            if (showCount && item.count > 1) {
-                return `${item.text} (重复 ${item.count} 次)`;
-            }
-            return item.text;
-        });
-
-        const removedCount = lines.length - skippedEmpty - resultLines.length;
+        const removedCount = expandedLines.length - skippedEmpty - resultLines.length;
+        const scopeLabel = scope === 'consecutive' ? '连续去重' : '全局去重';
         return {
             text: resultLines.join('\n'),
-            hint: `保留 ${resultLines.length} 行，移除重复 ${Math.max(0, removedCount)} 行`
+            hint: `${scopeLabel}：拆分后 ${expandedLines.length} 项 → 保留 ${resultLines.length} 行，移除重复 ${Math.max(0, removedCount)} 项`
         };
-    }
-
-    function escapeRegExp(str) {
-        return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     }
 
     function processKeyword() {
@@ -582,6 +771,56 @@
         };
     }
 
+    function processFormat() {
+        const raw = document.getElementById('inputText').value;
+        if (!raw) {
+            throw new Error('输入内容为空');
+        }
+        const sortMode = document.getElementById('fmtSortMode').value;
+        const caseMode = document.getElementById('fmtCaseMode').value;
+        const trimLines = document.getElementById('fmtTrimLines').checked;
+        const removeEmpty = document.getElementById('fmtRemoveEmpty').checked;
+        const addLineNum = document.getElementById('fmtAddLineNum').checked;
+        const prefix = document.getElementById('fmtPrefix').value;
+        const suffix = document.getElementById('fmtSuffix').value;
+        const joinSepRaw = document.getElementById('fmtJoinSep').value;
+
+        let lines = raw.split(/\r?\n/).map(line => {
+            let cur = trimLines ? line.trim() : line;
+            if (caseMode === 'upper') cur = cur.toUpperCase();
+            if (caseMode === 'lower') cur = cur.toLowerCase();
+            return cur;
+        });
+
+        if (removeEmpty) {
+            lines = lines.filter(l => l.length > 0);
+        }
+
+        if (sortMode === 'asc') {
+            lines.sort((a, b) => a.localeCompare(b, 'zh-CN'));
+        } else if (sortMode === 'desc') {
+            lines.sort((a, b) => b.localeCompare(a, 'zh-CN'));
+        } else if (sortMode === 'reverse') {
+            lines.reverse();
+        } else if (sortMode === 'shuffle') {
+            for (let i = lines.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [lines[i], lines[j]] = [lines[j], lines[i]];
+            }
+        }
+
+        lines = lines.map((line, idx) => {
+            const numPart = addLineNum ? `${idx + 1}. ` : '';
+            return `${prefix}${numPart}${line}${suffix}`;
+        });
+
+        const sep = joinSepRaw.length > 0 ? joinSepRaw : '\n';
+        return {
+            text: lines.join(sep),
+            hint: `文本整理完成（共 ${lines.length} 项）`
+        };
+    }
+
     function runCurrentTool() {
         try {
             let res;
@@ -589,8 +828,10 @@
                 res = processJson(false);
             } else if (currentMode === 'dedup') {
                 res = processDedup();
-            } else {
+            } else if (currentMode === 'keyword') {
                 res = processKeyword();
+            } else {
+                res = processFormat();
             }
             setOutput(res.text, res.hint, true);
             showToast('处理完成');
@@ -690,10 +931,12 @@
         if (currentMode === 'json') {
             document.getElementById('inputText').value = '{"z":1,"a":{"name":"测试配置","items":["规则A","规则B"]},"active":true}';
         } else if (currentMode === 'dedup') {
-            document.getElementById('inputText').value = '  苹果  \n香蕉\n苹果\n\n橙子  \n香蕉\n西瓜';
-        } else {
+            document.getElementById('inputText').value = '3.15262\n3.21532\n3.15262\n3.21532\nhttps://qjlxg.github.io/note-web/text_tool.html\nhttps://qjlxg.github.io/note-web/text_tool.html\nhttps://qjlxg.github.io/note-web/text_tool.htmlhttps://qjlxg.github.io/note-web/text_tool.html';
+        } else if (currentMode === 'keyword') {
             document.getElementById('inputText').value = '[INFO] 同步开始\n[ERROR] 连接超时: timeout\n[INFO] 重试成功\n[ERROR] 权限校验失败: error\n[WARN] 缓存命中率偏低';
             document.getElementById('kwInput').value = 'ERROR, timeout';
+        } else {
+            document.getElementById('inputText').value = '  item_b  \nitem_a\n\nitem_c';
         }
         updateCounts();
         showToast('已填入示例数据，点击“执行处理”试试');

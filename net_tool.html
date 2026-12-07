@@ -3,40 +3,42 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>极简网络与换算工具箱 (公网IP / IP归属 / DNS查询 / 子网划分 / 常用换算)</title>
+    <title>网络与 IP 工具箱</title>
     <style>
         :root {
-            --bg-color: #f4f5f7;
+            --bg-color: #eef3f8;
             --panel-bg: #ffffff;
-            --sub-bg: #fafbfc;
-            --hover-bg: #f0f3f6;
-            --active-bg: #ddf4ff;
-            --text-main: #1f2328;
-            --text-muted: #656d76;
-            --border-color: #d0d7de;
-            --border-soft: #e6ebf0;
-            --primary-color: #0969da;
-            --primary-hover: #0550ae;
-            --success-color: #1a7f37;
-            --warning-color: #9a6700;
-            --danger-color: #cf222e;
+            --sub-bg: #f6f9fc;
+            --hover-bg: #eaf1f8;
+            --active-bg: #dcecff;
+            --text-main: #243447;
+            --text-muted: #66788a;
+            --border-color: #d5e0eb;
+            --border-soft: #e7eef5;
+            --primary-color: #2878c7;
+            --primary-hover: #1d64aa;
+            --success-color: #21845a;
+            --warning-color: #a66a12;
+            --danger-color: #c84b55;
+            --shadow: 0 2px 10px rgba(38, 67, 96, .045);
         }
 
         body.dark {
-            --bg-color: #0d1117;
-            --panel-bg: #161b22;
-            --sub-bg: #0d1117;
-            --hover-bg: #21262d;
-            --active-bg: #1f3a5f;
-            --text-main: #e6edf3;
-            --text-muted: #8b949e;
-            --border-color: #30363d;
-            --border-soft: #21262d;
-            --primary-color: #2f81f7;
-            --primary-hover: #1f6feb;
-            --success-color: #3fb950;
-            --warning-color: #d29922;
-            --danger-color: #f85149;
+            --bg-color: #111c2a;
+            --panel-bg: #192638;
+            --sub-bg: #142132;
+            --hover-bg: #26384d;
+            --active-bg: #24486e;
+            --text-main: #e4edf7;
+            --text-muted: #9aadc2;
+            --border-color: #34485f;
+            --border-soft: #293c52;
+            --primary-color: #5b9fe5;
+            --primary-hover: #78b2ef;
+            --success-color: #55c18a;
+            --warning-color: #e5b45e;
+            --danger-color: #f07b83;
+            --shadow: 0 2px 12px rgba(0, 0, 0, .16);
         }
 
         * {
@@ -264,12 +266,33 @@
         }
 
         @media (max-width: 820px) {
-            .grid-2 {
-                grid-template-columns: 1fr;
-            }
-            .kv-table th {
-                width: 110px;
-            }
+            .grid-2 { grid-template-columns: 1fr; }
+            .kv-table th { width: 110px; }
+        }
+
+        body { transition: background-color .18s ease, color .18s ease; }
+        header, .nav-tabs { box-shadow: var(--shadow); }
+        .container { max-width: 1360px; padding: 16px; }
+        .card { border-radius: 10px; box-shadow: var(--shadow); }
+        button { min-height: 32px; transition: background-color .15s, border-color .15s, transform .15s; }
+        button:hover { border-color: var(--primary-color); }
+        button:active { transform: translateY(1px); }
+        button:focus-visible, input:focus-visible, select:focus-visible {
+            outline: 2px solid var(--primary-color); outline-offset: 2px;
+        }
+        input::placeholder { color: var(--text-muted); opacity: .78; }
+        input[type="text"], input[type="number"], select { min-height: 34px; }
+        .result-box { overflow-wrap: anywhere; }
+        .kv-table td { line-height: 1.55; }
+        .hint { overflow-wrap: anywhere; }
+        .nav-tabs button { min-height: 35px; }
+        @media (max-width: 560px) {
+            header, .nav-tabs { padding-left: 12px; padding-right: 12px; }
+            .container { padding: 10px; gap: 10px; }
+            .card { padding: 12px; }
+            .row > input[type="text"] { min-width: 0 !important; width: 100%; }
+            .kv-table th { width: 96px; padding: 7px; }
+            .kv-table td { padding: 7px; }
         }
     </style>
 </head>
@@ -277,7 +300,7 @@
 
 <header>
     <div class="brand">
-        <span>🌐 极简网络与换算工具箱</span>
+        <span>🌐 网络与 IP 工具箱</span>
         <span id="statusBadge" class="badge">就绪</span>
     </div>
     <div class="row">
@@ -301,7 +324,7 @@
                     <span>📡 我的当前出口公网 IP</span>
                     <button class="primary" onclick="fetchMyPublicIp()">🔄 刷新查询</button>
                 </div>
-                <div class="hint">自动调用多个免鉴权公共接口获取当前网络出口 IP 与归属信息。</div>
+                <div class="hint">依次尝试多个免鉴权公共接口。显示的是当前浏览器网络出口 IP；使用代理/VPN 时通常显示代理出口。归属地仅供参考。</div>
                 <table class="kv-table">
                     <tr>
                         <th>公网 IP</th>
@@ -371,6 +394,8 @@
                     <option value="MX">MX (邮件交换)</option>
                     <option value="TXT">TXT (文本记录)</option>
                     <option value="AAAA">AAAA (IPv6 地址)</option>
+                    <option value="NS">NS (权威 DNS)</option>
+                    <option value="CAA">CAA (证书颁发授权)</option>
                 </select>
                 <select id="dnsProviderSelect">
                     <option value="cloudflare" selected>Cloudflare DoH</option>
@@ -383,6 +408,7 @@
                 <button onclick="fillSampleDns('github.com', 'TXT')">示例: github.com (TXT)</button>
                 <button onclick="fillSampleDns('qq.com', 'MX')">示例: qq.com (MX)</button>
             </div>
+            <div class="hint">支持 A、AAAA、CNAME、MX、TXT、NS、CAA。查询结果来自所选公共 DoH 服务；无记录不代表域名无法访问。</div>
             <div id="dnsSummary" class="hint">输入域名与记录类型后点击“开始解析”。</div>
             <div id="dnsResultBox" class="result-box mono">暂无解析结果</div>
         </div>
@@ -419,6 +445,7 @@
                     <tr><th>可用主机范围</th><td id="v4HostRange" class="mono">-</td></tr>
                     <tr><th>可用主机数</th><td id="v4HostCount" class="mono">-</td></tr>
                 </table>
+                <div class="hint">提示：/31 按点对点链路计算 2 个地址；/32 表示单个地址。拆分结果显示每个子网的网络地址与广播地址。</div>
                 <div id="v4SplitBox" class="result-box mono">子网拆分结果将显示在这里</div>
             </div>
 
@@ -438,6 +465,7 @@
                     <tr><th>网络起始地址</th><td id="v6StartAddr" class="mono">-</td></tr>
                     <tr><th>/64 子网数量</th><td id="v6SubnetCount" class="mono">-</td></tr>
                 </table>
+                <div class="hint">IPv6 子网数量按可容纳的 /64 网段计算；前缀大于 /64 时显示其位于单个 /64 内部。此处只计算前缀，不探测网络连通性。</div>
                 <div id="v6HintBox" class="result-box mono">输入 IPv6 地址或前缀后点击“计算前缀”</div>
             </div>
         </div>
@@ -485,7 +513,7 @@
                 </div>
                 <div id="sizeResultBox" class="result-box mono">-</div>
                 <div class="row">
-                    <span>带宽速率 (Mbps)：</span>
+                    <span>带宽速率 (Mbps，按 1 Byte = 8 bit)：</span>
                     <input type="number" id="mbpsInput" class="mono" value="100" step="any" style="width: 110px;">
                     <span id="bwResultText" class="mono">≈ 12.50 MB/s</span>
                 </div>
@@ -498,7 +526,7 @@
                     <button class="primary" onclick="convertRadix()">转换</button>
                 </div>
                 <div class="row">
-                    <input type="text" id="radixInput" class="mono" value="255" placeholder="输入整数" style="flex: 1;">
+                    <input type="text" id="radixInput" class="mono" value="255" placeholder="输入整数，可含 A-F" style="flex: 1;">
                     <select id="radixFrom">
                         <option value="2">2 进制</option>
                         <option value="8">8 进制</option>
@@ -524,7 +552,7 @@
                     </div>
                 </div>
                 <div class="row">
-                    <input type="text" id="tsInput" class="mono" placeholder="10位/13位时间戳 或 YYYY-MM-DD HH:mm:ss" style="flex: 1;">
+                    <input type="text" id="tsInput" class="mono" placeholder="10位/13位时间戳 或 YYYY-MM-DD HH:mm:ss（本地时间）" style="flex: 1;">
                 </div>
                 <table class="kv-table">
                     <tr><th>秒级时间戳 (10位)</th><td id="tsOutSec" class="mono">-</td></tr>
@@ -541,7 +569,9 @@
     const THEME_KEY = 'gh_net_tool_theme_v1';
 
     window.addEventListener('DOMContentLoaded', () => {
-        if (localStorage.getItem(THEME_KEY) === 'dark') {
+        let savedTheme = 'light';
+        try { savedTheme = localStorage.getItem(THEME_KEY) || 'light'; } catch (e) {}
+        if (savedTheme === 'dark') {
             document.body.classList.add('dark');
             document.getElementById('themeBtn').textContent = '☀️ 日间';
         }
@@ -553,6 +583,28 @@
         convertRadix();
         fillNowTimestamp();
         fetchMyPublicIp();
+
+        document.getElementById('targetIpInput').addEventListener('keydown', e => {
+            if (e.key === 'Enter') queryTargetIp();
+        });
+        document.getElementById('dnsDomainInput').addEventListener('keydown', e => {
+            if (e.key === 'Enter') queryDnsRecords();
+        });
+        document.getElementById('ipv4Input').addEventListener('keydown', e => {
+            if (e.key === 'Enter') calcIpv4Subnet();
+        });
+        document.getElementById('ipv6Input').addEventListener('keydown', e => {
+            if (e.key === 'Enter') calcIpv6Subnet();
+        });
+        document.getElementById('ipConvInput').addEventListener('keydown', e => {
+            if (e.key === 'Enter') convertIpFormat();
+        });
+        document.getElementById('radixInput').addEventListener('keydown', e => {
+            if (e.key === 'Enter') convertRadix();
+        });
+        document.getElementById('tsInput').addEventListener('keydown', e => {
+            if (e.key === 'Enter') convertTimestamp();
+        });
     });
 
     function setBadge(text, type = '') {
@@ -563,7 +615,7 @@
 
     function toggleTheme() {
         const dark = document.body.classList.toggle('dark');
-        localStorage.setItem(THEME_KEY, dark ? 'dark' : 'light');
+        try { localStorage.setItem(THEME_KEY, dark ? 'dark' : 'light'); } catch (e) {}
         document.getElementById('themeBtn').textContent = dark ? '☀️ 日间' : '🌙 夜间';
     }
 
@@ -650,6 +702,11 @@
             alert('请输入要查询的 IPv4 或 IPv6 地址');
             return;
         }
+        const validIp = ip.includes(':') ? parseIpv6To16Bytes(ip) !== null : ipv4ToUint32(ip) !== null;
+        if (!validIp) {
+            alert('IP 地址格式不正确，请检查 IPv4 / IPv6 地址');
+            return;
+        }
         setBadge('正在查询 IP 归属...', '');
         document.getElementById('targetIpShow').textContent = ip;
 
@@ -701,46 +758,52 @@
     }
 
     async function queryDnsRecords() {
-        const domain = document.getElementById('dnsDomainInput').value.trim().replace(/^https?:\/\//i, '').split('/')[0];
+        const rawDomain = document.getElementById('dnsDomainInput').value.trim();
         const type = document.getElementById('dnsTypeSelect').value;
         const provider = document.getElementById('dnsProviderSelect').value;
+        const domain = rawDomain.replace(/^https?:\/\//i, '').split(/[/?#]/)[0].replace(/\.$/, '');
 
         if (!domain) {
             alert('请输入域名');
             return;
         }
+        if (domain.length > 253 || !/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)*[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(domain)) {
+            alert('域名格式不正确，请输入域名，不要包含路径或端口');
+            return;
+        }
 
         setBadge(`正在查询 ${type} 记录...`, '');
-        document.getElementById('dnsSummary').textContent = `正在通过 ${provider === 'google' ? 'Google DoH' : 'Cloudflare DoH'} 查询 ${domain} (${type})...`;
+        document.getElementById('dnsSummary').textContent =
+            `正在通过 ${provider === 'google' ? 'Google DoH' : 'Cloudflare DoH'} 查询 ${domain} (${type})...`;
+        document.getElementById('dnsResultBox').textContent = '正在查询...';
 
         const url = provider === 'google'
             ? `https://dns.google/resolve?name=${encodeURIComponent(domain)}&type=${encodeURIComponent(type)}`
             : `https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(domain)}&type=${encodeURIComponent(type)}`;
 
         try {
-            const res = await fetch(url, {
-                headers: { 'Accept': 'application/dns-json' }
-            });
-            if (!res.ok) throw new Error(`HTTP ${res.status}`);
-            const data = await res.json();
+            const data = await fetchJsonWithTimeout(url, 8000);
             const answers = Array.isArray(data.Answer) ? data.Answer : [];
-
+            const statusMap = { 0: 'NOERROR（正常）', 1: 'FORMERR（格式错误）', 2: 'SERVFAIL（服务器失败）',
+                3: 'NXDOMAIN（域名不存在）', 4: 'NOTIMP（不支持的操作）', 5: 'REFUSED（查询被拒绝）' };
             if (answers.length === 0) {
-                document.getElementById('dnsSummary').textContent = `${domain} (${type}) 未返回记录（Status: ${data.Status ?? '-'}）`;
-                document.getElementById('dnsResultBox').textContent = '无匹配记录';
-                setBadge('DNS 查询完成（无记录）', 'ok');
+                const status = statusMap[data.Status] || `DNS 状态码 ${data.Status ?? '未知'}`;
+                document.getElementById('dnsSummary').textContent = `${domain} (${type})：${status}，未返回匹配记录。`;
+                document.getElementById('dnsResultBox').textContent = data.Comment || '无匹配记录';
+                setBadge(data.Status === 0 ? 'DNS 查询完成（无记录）' : 'DNS 查询未成功', data.Status === 0 ? 'ok' : 'err');
                 return;
             }
 
-            const lines = answers.map((item, idx) =>
-                `[${idx + 1}] 类型: ${type} | TTL: ${item.TTL ?? '-'}s | 值: ${item.data}`
-            );
-            document.getElementById('dnsSummary').textContent = `共查到 ${answers.length} 条 ${type} 记录：`;
-            document.getElementById('dnsResultBox').textContent = lines.join('\n');
+            const lines = answers.map((item, idx) => {
+                const recordType = ({ 1: 'A', 5: 'CNAME', 15: 'MX', 16: 'TXT', 28: 'AAAA', 2: 'NS', 257: 'CAA' })[item.type] || type;
+                return `[${idx + 1}] ${recordType} | TTL: ${item.TTL ?? '-'}s | ${item.data ?? ''}`;
+            });
+            document.getElementById('dnsSummary').textContent = `共查到 ${answers.length} 条记录（DNS 状态：${statusMap[data.Status] || data.Status}）：`;
+            document.getElementById('dnsResultBox').textContent = lines.join('\\n');
             setBadge('DNS 查询成功', 'ok');
         } catch (err) {
-            document.getElementById('dnsSummary').innerHTML = `<span class="err-text">DNS 查询失败: ${err.message}</span>`;
-            document.getElementById('dnsResultBox').textContent = '';
+            document.getElementById('dnsSummary').textContent = `DNS 查询失败：${err.name === 'AbortError' ? '请求超时' : err.message}`;
+            document.getElementById('dnsResultBox').textContent = '请检查网络、接口可用性或稍后重试。';
             setBadge('DNS 查询失败', 'err');
         }
     }
@@ -756,13 +819,13 @@
         }
 
         const v6Sel = document.getElementById('ipv6PrefixSelect');
-        [32, 48, 56, 64, 80, 96, 112, 128].forEach(p => {
+        for (let p = 128; p >= 0; p--) {
             const opt = document.createElement('option');
             opt.value = String(p);
             opt.textContent = `/${p}`;
             if (p === 64) opt.selected = true;
             v6Sel.appendChild(opt);
-        });
+        }
     }
 
     function ipv4ToUint32(ipStr) {
@@ -793,7 +856,12 @@
         let prefix = Number(document.getElementById('ipv4MaskSelect').value);
 
         if (raw.includes('/')) {
-            const [a, b] = raw.split('/');
+            const parts = raw.split('/');
+            if (parts.length !== 2 || !parts[1].trim()) {
+                alert('CIDR 格式应为 IPv4/前缀，例如 192.168.1.10/24');
+                return;
+            }
+            const [a, b] = parts;
             ipPart = a.trim();
             const parsedP = Number(b.trim());
             if (!Number.isInteger(parsedP) || parsedP < 0 || parsedP > 32) {
@@ -952,7 +1020,12 @@
         let prefix = Number(document.getElementById('ipv6PrefixSelect').value);
 
         if (raw.includes('/')) {
-            const [a, b] = raw.split('/');
+            const parts = raw.split('/');
+            if (parts.length !== 2 || !parts[1].trim()) {
+                alert('IPv6 前缀格式应为 地址/前缀，例如 2408:8207::1/64');
+                return;
+            }
+            const [a, b] = parts;
             addrPart = a.trim();
             const pNum = Number(b.trim());
             if (!Number.isInteger(pNum) || pNum < 0 || pNum > 128) {
@@ -1020,7 +1093,7 @@
     function convertStorageAndBw() {
         const val = Number(document.getElementById('sizeInput').value);
         const unit = document.getElementById('sizeUnit').value;
-        if (Number.isNaN(val) || val < 0) {
+        if (!Number.isFinite(val) || val < 0) {
             document.getElementById('sizeResultBox').textContent = '请输入有效非负数值';
             return;
         }
@@ -1046,28 +1119,48 @@
         document.getElementById('sizeResultBox').textContent = lines.join('\n');
 
         const mbps = Number(document.getElementById('mbpsInput').value);
-        if (!Number.isNaN(mbps) && mbps >= 0) {
+        if (Number.isFinite(mbps) && mbps >= 0) {
             const mbs = mbps / 8;
-            document.getElementById('bwResultText').textContent = `≈ ${mbs.toFixed(2)} MB/s (${(mbs * 1024).toFixed(1)} KB/s)`;
+            document.getElementById('bwResultText').textContent = `≈ ${mbs.toFixed(2)} MB/s (${(mbs * 1000).toFixed(1)} KB/s)`;
+        } else {
+            document.getElementById('bwResultText').textContent = '请输入有效的非负 Mbps 数值';
         }
     }
 
     function convertRadix() {
-        const raw = document.getElementById('radixInput').value.trim();
+        const raw = document.getElementById('radixInput').value.trim().replace(/\s+/g, '');
         const base = Number(document.getElementById('radixFrom').value);
-        const parsed = parseInt(raw, base);
+        const digitSets = { 2: /^[+-]?[01]+$/, 8: /^[+-]?[0-7]+$/, 10: /^[+-]?\d+$/, 16: /^[+-]?[0-9a-f]+$/i };
 
-        if (!raw || Number.isNaN(parsed)) {
+        if (!raw || !digitSets[base].test(raw)) {
             ['radOut2', 'radOut8', 'radOut10', 'radOut16'].forEach(id => {
-                document.getElementById(id).innerHTML = '<span class="err-text">输入与所选进制不匹配</span>';
+                document.getElementById(id).textContent = '输入与所选进制不匹配';
             });
             return;
         }
 
-        document.getElementById('radOut2').textContent = parsed.toString(2);
-        document.getElementById('radOut8').textContent = parsed.toString(8);
-        document.getElementById('radOut10').textContent = parsed.toString(10);
-        document.getElementById('radOut16').textContent = parsed.toString(16).toUpperCase();
+        try {
+            const negative = raw.startsWith('-');
+            const digits = raw.replace(/^[+-]/, '');
+            let value = 0n;
+            for (const ch of digits.toLowerCase()) {
+                const digit = parseInt(ch, 16);
+                value = value * BigInt(base) + BigInt(digit);
+            }
+            if (negative) value = -value;
+            const fmt = radix => {
+                const result = (value < 0n ? -value : value).toString(radix);
+                return (value < 0n ? '-' : '') + (radix === 16 ? result.toUpperCase() : result);
+            };
+            document.getElementById('radOut2').textContent = fmt(2);
+            document.getElementById('radOut8').textContent = fmt(8);
+            document.getElementById('radOut10').textContent = fmt(10);
+            document.getElementById('radOut16').textContent = fmt(16);
+        } catch (e) {
+            ['radOut2', 'radOut8', 'radOut10', 'radOut16'].forEach(id => {
+                document.getElementById(id).textContent = '转换失败，请检查输入';
+            });
+        }
     }
 
     function formatLocalDateTime(dateObj) {
@@ -1106,6 +1199,12 @@
         }
 
         const ms = dateObj.getTime();
+        if (!Number.isFinite(ms) || Math.abs(ms) > 8640000000000000) {
+            ['tsOutSec', 'tsOutMs', 'tsOutLocal', 'tsOutUtc'].forEach(id => {
+                document.getElementById(id).textContent = '时间超出有效范围';
+            });
+            return;
+        }
         document.getElementById('tsOutSec').textContent = String(Math.floor(ms / 1000));
         document.getElementById('tsOutMs').textContent = String(ms);
         document.getElementById('tsOutLocal').textContent = formatLocalDateTime(dateObj);

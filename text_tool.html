@@ -3,38 +3,38 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>极简文本处理小工具 (JSON格式化 / 按行去重 / 提取关键词 / 文本整理)</title>
+    <title>文本处理工具集（JSON 格式化 / 按行去重 / 关键词提取 / 文本整理）</title>
     <style>
         :root {
-            --bg-color: #f4f5f7;
+            --bg-color: #edf3f9;
             --panel-bg: #ffffff;
-            --sub-bg: #fafbfc;
-            --hover-bg: #f0f3f6;
-            --active-bg: #ddf4ff;
-            --text-main: #1f2328;
-            --text-muted: #656d76;
-            --border-color: #d0d7de;
-            --border-soft: #e6ebf0;
-            --primary-color: #0969da;
-            --primary-hover: #0550ae;
-            --success-color: #1a7f37;
-            --danger-color: #cf222e;
+            --sub-bg: #f5f8fc;
+            --hover-bg: #eaf1f9;
+            --active-bg: #dcecff;
+            --text-main: #1d2b3a;
+            --text-muted: #647589;
+            --border-color: #cbd8e6;
+            --border-soft: #e2eaf2;
+            --primary-color: #2476d2;
+            --primary-hover: #175eae;
+            --success-color: #218653;
+            --danger-color: #d64545;
         }
 
         body.dark {
-            --bg-color: #0d1117;
-            --panel-bg: #161b22;
-            --sub-bg: #0d1117;
-            --hover-bg: #21262d;
-            --active-bg: #1f3a5f;
-            --text-main: #e6edf3;
-            --text-muted: #8b949e;
-            --border-color: #30363d;
-            --border-soft: #21262d;
-            --primary-color: #2f81f7;
-            --primary-hover: #1f6feb;
-            --success-color: #3fb950;
-            --danger-color: #f85149;
+            --bg-color: #101b2a;
+            --panel-bg: #172538;
+            --sub-bg: #132033;
+            --hover-bg: #22354c;
+            --active-bg: #1c416b;
+            --text-main: #e8f0fa;
+            --text-muted: #a3b3c7;
+            --border-color: #30445d;
+            --border-soft: #263a52;
+            --primary-color: #438fe8;
+            --primary-hover: #2e78cf;
+            --success-color: #55c58a;
+            --danger-color: #ff7777;
         }
 
         * {
@@ -47,6 +47,7 @@
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
             background: var(--bg-color);
             color: var(--text-main);
+            transition: background-color 0.18s ease, color 0.18s ease;
             min-height: 100vh;
             display: flex;
             flex-direction: column;
@@ -108,11 +109,22 @@
             display: inline-flex;
             align-items: center;
             gap: 4px;
-            transition: all 0.15s;
+            transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
         }
 
         button:hover {
             background: var(--active-bg);
+            border-color: var(--primary-color);
+        }
+
+        button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+            outline: 2px solid var(--primary-color);
+            outline-offset: 2px;
+        }
+
+        textarea::placeholder, input::placeholder {
+            color: var(--text-muted);
+            opacity: 0.78;
         }
 
         button.primary {
@@ -269,12 +281,45 @@
             color: var(--danger-color);
         }
 
+        .help-note {
+            color: var(--text-muted);
+            font-size: 11px;
+            line-height: 1.45;
+        }
+
+        button:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+        }
+
         @media (max-width: 820px) {
             .workspace {
                 grid-template-columns: 1fr;
+                padding: 10px;
+                gap: 10px;
             }
             .pane {
                 min-height: 260px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            header, .toolbar {
+                padding-left: 10px;
+                padding-right: 10px;
+            }
+            .brand {
+                font-size: 13px;
+            }
+            .mode-bar button {
+                flex: 1 1 auto;
+                justify-content: center;
+            }
+            .pane-actions button {
+                padding: 6px 8px;
+            }
+            .opt-row {
+                gap: 8px;
             }
         }
     </style>
@@ -283,7 +328,7 @@
 
 <header>
     <div class="brand">
-        <span>🧰 极简文本小工具</span>
+        <span>🧰 文本处理工具集</span>
         <span id="toastBadge" class="badge">就绪</span>
     </div>
     <div class="pane-actions">
@@ -340,7 +385,7 @@
         </div>
         <div class="opt-row">
             <div class="opt-group">
-                <label><input type="checkbox" id="dedupSplitSelfRepeat" checked> 拆分行内自拼接重复（如 AA / 3.152623.15262）</label>
+                <label><input type="checkbox" id="dedupSplitSelfRepeat" checked> 拆分行内重复片段（如 AA、重复拼接的 IP）</label>
                 <label><input type="checkbox" id="dedupSplitDelimiters"> 按常见分隔符拆行（逗号/分号/竖线/空白）</label>
             </div>
         </div>
@@ -349,6 +394,7 @@
                 <label><input type="checkbox" id="dedupSplitPrefix"> 指定前导词前自动换行：</label>
                 <input type="text" id="dedupPrefixList" value="https://, http://" placeholder="例如: https://, http://, #标签" style="width: 240px;">
             </div>
+            <span class="help-note">提示：行内重复片段拆分可能改变原文；不确定时可先取消勾选。</span>
         </div>
     </div>
 
@@ -421,10 +467,10 @@
             <span>📥 输入文本</span>
             <div class="pane-actions">
                 <button onclick="pasteFromClipboard()">📋 粘贴</button>
-                <button onclick="clearInput()" class="danger">🗑️ 清空</button>
+                <button onclick="clearInput()" class="danger">🗑️ 清空输入</button>
             </div>
         </div>
-        <textarea id="inputText" placeholder="在这里粘贴 JSON、多行列表或日志文本...&#10;也可点击顶部“填入示例”快速体验。"></textarea>
+        <textarea id="inputText" spellcheck="false" placeholder="在这里粘贴 JSON、多行列表或日志文本...&#10;快捷键：Ctrl + Enter 执行当前处理。&#10;也可点击顶部“填入示例”快速体验。"></textarea>
         <div class="pane-footer">
             <span id="inputStats">行数: 0 | 字符: 0</span>
             <span>源文本区</span>
@@ -435,12 +481,13 @@
         <div class="pane-header">
             <span>📤 处理结果</span>
             <div class="pane-actions">
-                <button onclick="sendResultToInput()">⬅️ 设为输入继续处理</button>
+                <button onclick="sendResultToInput()">⬅️ 继续处理</button>
                 <button onclick="copyResult()">📑 复制结果</button>
                 <button onclick="exportResult()">💾 导出文件</button>
+                <button onclick="clearOutput()" class="danger">🗑️ 清空结果</button>
             </div>
         </div>
-        <textarea id="outputText" readonly placeholder="处理结果会显示在这里..."></textarea>
+        <textarea id="outputText" readonly spellcheck="false" placeholder="处理结果会显示在这里..."></textarea>
         <div class="pane-footer">
             <span id="outputStats">行数: 0 | 字符: 0</span>
             <span id="resultHint">等待执行</span>
@@ -453,7 +500,8 @@
     let currentMode = 'json';
 
     window.addEventListener('DOMContentLoaded', () => {
-        const savedTheme = localStorage.getItem(THEME_KEY);
+        let savedTheme = 'light';
+        try { savedTheme = localStorage.getItem(THEME_KEY) || 'light'; } catch (_) {}
         if (savedTheme === 'dark') {
             document.body.classList.add('dark');
             document.getElementById('themeBtn').textContent = '☀️ 日间';
@@ -474,7 +522,7 @@
 
     function toggleTheme() {
         const isDark = document.body.classList.toggle('dark');
-        localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
+        try { localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light'); } catch (_) {}
         document.getElementById('themeBtn').textContent = isDark ? '☀️ 日间' : '🌙 夜间';
     }
 
@@ -506,7 +554,12 @@
         if (value !== null && typeof value === 'object') {
             const sorted = {};
             Object.keys(value).sort().forEach(k => {
-                sorted[k] = sortObjectKeys(value[k]);
+                Object.defineProperty(sorted, k, {
+                    value: sortObjectKeys(value[k]),
+                    enumerable: true,
+                    configurable: true,
+                    writable: true
+                });
             });
             return sorted;
         }
@@ -536,8 +589,8 @@
             setOutput(res.text, res.hint, true);
             showToast('JSON 已压缩');
         } catch (err) {
-            setOutput('', `JSON 解析失败: ${err.message}`, false);
-            showToast(`JSON 错误: ${err.message}`, true);
+            setOutput('', `JSON 解析失败：${err.message}`, false);
+            showToast(`JSON 错误：${err.message}`, true);
         }
     }
 
@@ -709,9 +762,7 @@
         }
 
         if (mode === 'topfreq') {
-            const tokens = raw
-                .toLowerCase()
-                .match(/[\u4e00-\u9fa5a-zA-Z0-9_-]+/g) || [];
+            const tokens = raw.match(/[\u4e00-\u9fa5a-zA-Z0-9_-]+/g) || [];
             const freqMap = new Map();
             for (const tk of tokens) {
                 const word = caseInsensitive ? tk.toLowerCase() : tk;
@@ -742,7 +793,8 @@
         }
 
         const flags = caseInsensitive ? 'gi' : 'g';
-        const matchRegex = new RegExp(keywords.map(escapeRegExp).join('|'), flags);
+        const orderedKeywords = [...keywords].sort((a, b) => b.length - a.length);
+        const matchRegex = new RegExp(orderedKeywords.map(escapeRegExp).join('|'), flags);
 
         if (mode === 'lines') {
             const matchedLines = raw.split(/\r?\n/).filter(line => {
@@ -854,18 +906,22 @@
         const outVal = document.getElementById('outputText').value;
         const inLines = inVal === '' ? 0 : inVal.split(/\r?\n/).length;
         const outLines = outVal === '' ? 0 : outVal.split(/\r?\n/).length;
-        document.getElementById('inputStats').textContent = `行数: ${inLines} | 字符: ${inVal.length}`;
-        document.getElementById('outputStats').textContent = `行数: ${outLines} | 字符: ${outVal.length}`;
+        document.getElementById('inputStats').textContent = `行数：${inLines} | 字符：${inVal.length}`;
+        document.getElementById('outputStats').textContent = `行数：${outLines} | 字符：${outVal.length}`;
     }
 
     async function pasteFromClipboard() {
         try {
+            if (!navigator.clipboard || !navigator.clipboard.readText) {
+                throw new Error('当前环境不支持剪贴板读取');
+            }
             const txt = await navigator.clipboard.readText();
             document.getElementById('inputText').value = txt;
             updateCounts();
             showToast('已粘贴剪贴板内容');
         } catch (e) {
-            showToast('无法读取剪贴板，请直接在输入框长按粘贴', true);
+            showToast('浏览器未授权读取剪贴板，请点击输入框后按 Ctrl+V 粘贴', true);
+            document.getElementById('inputText').focus();
         }
     }
 
@@ -874,6 +930,23 @@
         updateCounts();
         showToast('已清空输入');
     }
+
+    function clearOutput() {
+        document.getElementById('outputText').value = '';
+        const hintEl = document.getElementById('resultHint');
+        hintEl.textContent = '结果已清空';
+        hintEl.className = '';
+        updateCounts();
+        showToast('已清空处理结果');
+    }
+
+    // Ctrl+Enter 执行当前工具；避免覆盖输入框常用快捷键。
+    document.addEventListener('keydown', event => {
+        if (event.ctrlKey && event.key === 'Enter') {
+            event.preventDefault();
+            runCurrentTool();
+        }
+    });
 
     function sendResultToInput() {
         const outVal = document.getElementById('outputText').value;
@@ -893,15 +966,21 @@
             return;
         }
         try {
+            if (!navigator.clipboard || !navigator.clipboard.writeText) {
+                throw new Error('Clipboard API unavailable');
+            }
             await navigator.clipboard.writeText(outVal);
             showToast('结果已复制到剪贴板');
         } catch (e) {
             const outEl = document.getElementById('outputText');
+            const wasReadonly = outEl.hasAttribute('readonly');
             outEl.removeAttribute('readonly');
+            outEl.focus();
             outEl.select();
-            document.execCommand('copy');
-            outEl.setAttribute('readonly', 'readonly');
-            showToast('结果已复制到剪贴板');
+            let copied = false;
+            try { copied = document.execCommand('copy'); } catch (_) {}
+            if (wasReadonly) outEl.setAttribute('readonly', 'readonly');
+            showToast(copied ? '结果已复制到剪贴板' : '自动复制失败，请选中结果后按 Ctrl+C', !copied);
         }
     }
 
@@ -911,7 +990,11 @@
             showToast('结果为空，无法导出', true);
             return;
         }
-        const ext = currentMode === 'json' && !outVal.includes(' : ') && outVal.trim().startsWith('{') ? 'json' : 'txt';
+        const trimmedOutput = outVal.trim();
+        const looksLikeJson = currentMode === 'json' &&
+            ((trimmedOutput.startsWith('{') && trimmedOutput.endsWith('}')) ||
+             (trimmedOutput.startsWith('[') && trimmedOutput.endsWith(']')));
+        const ext = looksLikeJson ? 'json' : 'txt';
         const now = new Date();
         const pad = n => String(n).padStart(2, '0');
         const stamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
@@ -923,8 +1006,8 @@
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
-        URL.revokeObjectURL(url);
-        showToast('已导出结果文件');
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast(`已导出 ${ext.toUpperCase()} 文件`);
     }
 
     function loadSampleText() {

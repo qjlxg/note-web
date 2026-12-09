@@ -210,6 +210,15 @@
             line-height: 1.5;
         }
 
+        .fx-status {
+            font-size: 12px;
+            color: var(--success-color);
+        }
+
+        .fx-status.warn {
+            color: var(--danger-color);
+        }
+
         @media (max-width: 820px) {
             .kv-table th { width: 130px; }
         }
@@ -318,8 +327,11 @@
     <section id="panelFx" class="tab-panel">
         <div class="card">
             <div class="card-title">
-                <span>💱 常见外币与人民币 (CNY) 参考换算</span>
-                <span class="hint">内置参考汇率，可手动修改下方“1 外币 = ? CNY”</span>
+                <span>💱 常见外币与人民币 (CNY) 实时换算</span>
+                <div class="row">
+                    <span id="fxStatusText" class="fx-status mono">正在获取实时汇率...</span>
+                    <button class="primary" onclick="fetchLiveRates(true)">🔄 立即更新汇率</button>
+                </div>
             </div>
             <div class="row">
                 <input type="number" id="fxVal" class="mono" value="100" step="any" oninput="calcFx()" style="width: 150px;">
@@ -335,17 +347,17 @@
             </div>
             <div class="row">
                 <span class="hint">1 USD =</span>
-                <input type="number" id="rateUSD" class="mono" value="7.25" step="0.01" oninput="calcFx()" style="width: 85px;">
+                <input type="number" id="rateUSD" class="mono" value="7.25" step="0.0001" oninput="calcFx()" style="width: 92px;">
                 <span class="hint">1 HKD =</span>
-                <input type="number" id="rateHKD" class="mono" value="0.93" step="0.01" oninput="calcFx()" style="width: 85px;">
+                <input type="number" id="rateHKD" class="mono" value="0.93" step="0.0001" oninput="calcFx()" style="width: 92px;">
                 <span class="hint">1 EUR =</span>
-                <input type="number" id="rateEUR" class="mono" value="7.85" step="0.01" oninput="calcFx()" style="width: 85px;">
+                <input type="number" id="rateEUR" class="mono" value="7.85" step="0.0001" oninput="calcFx()" style="width: 92px;">
                 <span class="hint">1 JPY =</span>
-                <input type="number" id="rateJPY" class="mono" value="0.048" step="0.001" oninput="calcFx()" style="width: 85px;">
+                <input type="number" id="rateJPY" class="mono" value="0.048" step="0.00001" oninput="calcFx()" style="width: 92px;">
                 <span class="hint">1 GBP =</span>
-                <input type="number" id="rateGBP" class="mono" value="9.20" step="0.01" oninput="calcFx()" style="width: 85px;">
+                <input type="number" id="rateGBP" class="mono" value="9.20" step="0.0001" oninput="calcFx()" style="width: 92px;">
                 <span class="hint">1 KRW =</span>
-                <input type="number" id="rateKRW" class="mono" value="0.0052" step="0.0001" oninput="calcFx()" style="width: 85px;">
+                <input type="number" id="rateKRW" class="mono" value="0.0052" step="0.000001" oninput="calcFx()" style="width: 92px;">
             </div>
             <table class="kv-table" id="fxTable"></table>
         </div>
@@ -354,6 +366,7 @@
 
 <script>
     const THEME_KEY = 'gh_note_web_unit_theme_v1';
+    const FX_CACHE_KEY = 'gh_note_web_fx_cache_v1';
 
     window.addEventListener('DOMContentLoaded', () => {
         if (localStorage.getItem(THEME_KEY) === 'dark') {
@@ -364,7 +377,10 @@
         calcWeight();
         calcVolume();
         calcTemp();
+        restoreCachedRates();
         calcFx();
+        fetchLiveRates(false);
+        setInterval(() => fetchLiveRates(false), 15 * 60 * 1000);
     });
 
     function toggleTheme() {
@@ -504,6 +520,83 @@
             { label: '华氏度 (°F)', val: fmtNum(f) },
             { label: '开尔文 (K)', val: fmtNum(k) }
         ]);
+    }
+
+    function applyRatesToInputs(cnyPerForeign) {
+        const codes = ['USD', 'HKD', 'EUR', 'JPY', 'GBP', 'KRW'];
+        codes.forEach(code => {
+            const v = cnyPerForeign[code];
+            if (typeof v === 'number' && Number.isFinite(v) && v > 0) {
+                const digits = v < 0.02 ? 6 : 4;
+                document.getElementById('rate' + code).value = Number(v.toFixed(digits));
+            }
+        });
+    }
+
+    function restoreCachedRates() {
+        try {
+            const raw = localStorage.getItem(FX_CACHE_KEY);
+            if (!raw) return;
+            const parsed = JSON.parse(raw);
+            if (parsed && parsed.rates) {
+                applyRatesToInputs(parsed.rates);
+                const el = document.getElementById('fxStatusText');
+                el.className = 'fx-status mono';
+                el.textContent = `已载入缓存汇率 (${parsed.updatedAt || '本地'})`;
+            }
+        } catch (e) {}
+    }
+
+    async function fetchLiveRates(isManual) {
+        const statusEl = document.getElementById('fxStatusText');
+        if (isManual) {
+            statusEl.className = 'fx-status mono';
+            statusEl.textContent = '正在刷新汇率...';
+        }
+
+        const endpoints = [
+            async () => {
+                const res = await fetch('https://open.er-api.com/v6/latest/CNY', { cache: 'no-store' });
+                if (!res.ok) throw new Error('er-api http ' + res.status);
+                const data = await res.json();
+                const r = data && data.rates;
+                if (!r || !r.USD) throw new Error('invalid rates');
+                const map = {};
+                ['USD', 'HKD', 'EUR', 'JPY', 'GBP', 'KRW'].forEach(code => {
+                    if (r[code] && r[code] > 0) map[code] = 1 / r[code];
+                });
+                return { map, label: data.time_last_update_utc || new Date().toLocaleTimeString() };
+            },
+            async () => {
+                const res = await fetch('https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/cny.json', { cache: 'no-store' });
+                if (!res.ok) throw new Error('fawaz http ' + res.status);
+                const data = await res.json();
+                const r = data && data.cny;
+                if (!r || !r.usd) throw new Error('invalid fawaz rates');
+                const map = {};
+                ['USD', 'HKD', 'EUR', 'JPY', 'GBP', 'KRW'].forEach(code => {
+                    const k = code.toLowerCase();
+                    if (r[k] && r[k] > 0) map[code] = 1 / r[k];
+                });
+                return { map, label: data.date || new Date().toLocaleTimeString() };
+            }
+        ];
+
+        for (const fn of endpoints) {
+            try {
+                const { map, label } = await fn();
+                applyRatesToInputs(map);
+                const nowStr = new Date().toLocaleTimeString();
+                localStorage.setItem(FX_CACHE_KEY, JSON.stringify({ rates: map, updatedAt: nowStr }));
+                statusEl.className = 'fx-status mono';
+                statusEl.textContent = `实时汇率已更新 (${nowStr} · ${label})`;
+                calcFx();
+                return;
+            } catch (e) {}
+        }
+
+        statusEl.className = 'fx-status warn mono';
+        statusEl.textContent = '实时接口暂不可用，当前使用参考/手动汇率';
     }
 
     function calcFx() {

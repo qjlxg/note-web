@@ -337,7 +337,7 @@
                 <span class="hint">点击任意卡片可直接把关系链带入“关系链点选推算”</span>
             </div>
             <div class="row">
-                <input type="text" id="quickSearchInput" placeholder="搜索称呼或关系，如：表舅、姑父、连襟、堂姐..." oninput="renderQuickCards()" style="flex: 1; min-width: 200px;">
+                <input type="text" id="quickSearchInput" placeholder="搜索称呼或关系，如：大舅哥、姑父、连襟、堂姐..." oninput="renderQuickCards()" style="flex: 1; min-width: 200px;">
                 <select id="quickSideFilter" onchange="renderQuickCards()">
                     <option value="all" selected>全部脉系</option>
                     <option value="paternal">父系 / 堂亲</option>
@@ -366,7 +366,6 @@
         DAUGHTER: '女儿'
     };
 
-    // 常见路径映射（支持常见组合与双向反推提示）
     const CHAIN_RULES = {
         '': { callTarget: '我自己', callMe: '我自己', detail: '当前未添加关系步骤' },
         'F_DAD': { callTarget: '爸 / 爸爸', callMe: '儿 / 女', detail: '父系第一代长辈' },
@@ -415,17 +414,33 @@
         'YOUNGER_BRO>SON': { callTarget: '侄子', callMe: '叔叔 / 婶婶', detail: '弟弟的儿子' },
         'ELDER_SIS>SON': { callTarget: '外甥', callMe: '舅舅 / 舅妈', detail: '姐姐的儿子' },
         'YOUNGER_SIS>SON': { callTarget: '外甥', callMe: '舅舅 / 舅妈', detail: '妹妹的儿子' },
+        'ELDER_BRO>WIFE': { callTarget: '嫂子 / 嫂嫂', callMe: '小叔 / 小姑', detail: '哥哥的妻子' },
+        'YOUNGER_BRO>WIFE': { callTarget: '弟媳 / 弟妹', callMe: '大伯 / 大姑 / 哥 / 姐', detail: '弟弟的妻子' },
+        'ELDER_SIS>HUSBAND': { callTarget: '姐夫', callMe: '小舅 / 小姨 / 弟 / 妹', detail: '姐姐的丈夫' },
+        'YOUNGER_SIS>HUSBAND': { callTarget: '妹夫', callMe: '大舅 / 大姨 / 哥 / 姐', detail: '妹妹的丈夫' },
 
         'HUSBAND>F_DAD': { callTarget: '公公', callMe: '儿媳', detail: '丈夫的父亲' },
         'HUSBAND>F_MOM': { callTarget: '婆婆', callMe: '儿媳', detail: '丈夫的母亲' },
+        'HUSBAND>ELDER_BRO': { callTarget: '大伯子 / 大伯哥', callMe: '弟媳', detail: '丈夫的哥哥' },
+        'HUSBAND>YOUNGER_BRO': { callTarget: '小叔子 / 小叔', callMe: '嫂子', detail: '丈夫的弟弟' },
+        'HUSBAND>ELDER_SIS': { callTarget: '大姑姐 / 大姑', callMe: '弟媳', detail: '丈夫的姐姐' },
+        'HUSBAND>YOUNGER_SIS': { callTarget: '小姑子 / 小姑', callMe: '嫂子', detail: '丈夫的妹妹' },
+
         'WIFE>F_DAD': { callTarget: '岳父 / 丈人', callMe: '女婿', detail: '妻子的父亲' },
         'WIFE>F_MOM': { callTarget: '岳母 / 丈母娘', callMe: '女婿', detail: '妻子的母亲' },
+        'WIFE>ELDER_BRO': { callTarget: '大舅哥 / 大舅子', callMe: '妹夫', detail: '妻子的哥哥' },
+        'WIFE>YOUNGER_BRO': { callTarget: '小舅子 / 小舅', callMe: '妹夫', detail: '妻子的弟弟' },
+        'WIFE>ELDER_SIS': { callTarget: '大姨子 / 大姨', callMe: '妹夫', detail: '妻子的姐姐' },
+        'WIFE>YOUNGER_SIS': { callTarget: '小姨子 / 小姨', callMe: '妹夫', detail: '妻子的妹妹' },
+
         'WIFE>ELDER_SIS>HUSBAND': { callTarget: '连襟 / 襟兄', callMe: '连襟 / 襟弟', detail: '姐妹丈夫之间的称呼' },
         'WIFE>YOUNGER_SIS>HUSBAND': { callTarget: '连襟 / 襟弟', callMe: '连襟 / 襟兄', detail: '姐妹丈夫之间的称呼' },
         'HUSBAND>ELDER_BRO>WIFE': { callTarget: '妯娌 / 嫂子', callMe: '妯娌 / 弟妹', detail: '兄弟妻子之间的称呼' }
     };
 
     const QUICK_KIN_ITEMS = [
+        { name: '大舅哥 / 小舅子', chain: ['WIFE', 'ELDER_BRO'], side: 'inlaw', note: '妻子的哥哥/弟弟，对方通常叫我妹夫' },
+        { name: '大姨子 / 小姨子', chain: ['WIFE', 'ELDER_SIS'], side: 'inlaw', note: '妻子的姐姐/妹妹，对方通常叫我妹夫' },
         { name: '表舅', chain: ['F_MOM', 'ELDER_BRO', 'SON'], side: 'maternal', note: '妈妈的表兄弟 / 表姐妹的舅舅（常见泛指）' },
         { name: '表哥 / 表弟', chain: ['F_MOM', 'ELDER_BRO', 'SON'], side: 'maternal', note: '舅舅、姨妈或姑妈的儿子，按长幼分哥/弟' },
         { name: '表姐 / 表妹', chain: ['F_MOM', 'ELDER_BRO', 'DAUGHTER'], side: 'maternal', note: '舅舅、姨妈或姑妈的女儿，按长幼分姐/妹' },

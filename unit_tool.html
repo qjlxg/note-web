@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>极简单位与汇率换算 (note-web)</title>
+    <style>
+        :root {
+            --bg-color: #f4f5f7;
+            --panel-bg: #ffffff;
+            --sub-bg: #fafbfc;
+            --hover-bg: #f0f3f6;
+            --active-bg: #e8f0fe;
+            --text-main: #1f2328;
+            --text-muted: #656d76;
+            --border-color: #d0d7de;
+            --border-soft: #e6ebf0;
+            --primary-color: #0969da;
+            --primary-hover: #0550ae;
+            --success-color: #1a7f37;
+            --danger-color: #cf222e;
+            --accent-bg: #eef6ff;
+        }
+
+        body.dark {
+            --bg-color: #0d1117;
+            --panel-bg: #161b22;
+            --sub-bg: #0d1117;
+            --hover-bg: #21262d;
+            --active-bg: #1f3a5f;
+            --text-main: #e6edf3;
+            --text-muted: #8b949e;
+            --border-color: #30363d;
+            --border-soft: #21262d;
+            --primary-color: #2f81f7;
+            --primary-hover: #1f6feb;
+            --success-color: #3fb950;
+            --danger-color: #f85149;
+            --accent-bg: #162438;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+            background: var(--bg-color);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            min-height: 54px;
+            background: var(--panel-bg);
+            border-bottom: 1px solid var(--border-color);
+            padding: 8px 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .brand {
+            font-size: 15px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .badge {
+            font-size: 12px;
+            padding: 2px 8px;
+            border-radius: 12px;
+            background: rgba(26, 127, 55, 0.14);
+            color: var(--success-color);
+            font-weight: 500;
+        }
+
+        .nav-tabs {
+            background: var(--panel-bg);
+            border-bottom: 1px solid var(--border-color);
+            padding: 8px 14px;
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        button {
+            padding: 6px 11px;
+            border-radius: 6px;
+            border: 1px solid var(--border-color);
+            background: var(--hover-bg);
+            color: var(--text-main);
+            font-size: 12px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            transition: all 0.15s;
+        }
+
+        button:hover { background: var(--active-bg); }
+
+        button.primary {
+            background: var(--primary-color);
+            color: #ffffff;
+            border-color: var(--primary-color);
+            font-weight: 600;
+        }
+
+        button.primary:hover { background: var(--primary-hover); }
+
+        button.active-tab {
+            background: var(--primary-color);
+            color: #ffffff;
+            border-color: var(--primary-color);
+            font-weight: 600;
+        }
+
+        .container {
+            flex: 1;
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            max-width: 1280px;
+            width: 100%;
+            margin: 0 auto;
+        }
+
+        .tab-panel { display: none; flex-direction: column; gap: 14px; }
+        .tab-panel.show { display: flex; }
+
+        .card {
+            background: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .card-title {
+            font-size: 14px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .row {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        input[type="number"],
+        select {
+            padding: 6px 10px;
+            border-radius: 6px;
+            border: 1px solid var(--border-color);
+            background: var(--sub-bg);
+            color: var(--text-main);
+            font-size: 13px;
+            outline: none;
+        }
+
+        input[type="number"]:focus,
+        select:focus {
+            border-color: var(--primary-color);
+        }
+
+        .kv-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+
+        .kv-table th,
+        .kv-table td {
+            border: 1px solid var(--border-soft);
+            padding: 8px 10px;
+            text-align: left;
+            word-break: break-all;
+        }
+
+        .kv-table th {
+            width: 190px;
+            background: var(--sub-bg);
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        .mono {
+            font-family: Consolas, Monaco, "SFMono-Regular", "PingFang SC", "Microsoft YaHei", monospace;
+        }
+
+        .hint {
+            font-size: 12px;
+            color: var(--text-muted);
+            line-height: 1.5;
+        }
+
+        @media (max-width: 820px) {
+            .kv-table th { width: 130px; }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="brand">
+        <span>📐 极简单位与汇率换算</span>
+        <span class="badge">note-web · 实时输入联动</span>
+    </div>
+    <div class="row">
+        <button onclick="toggleTheme()" id="themeBtn">🌙 夜间</button>
+    </div>
+</header>
+
+<nav class="nav-tabs">
+    <button id="tabLength" class="active-tab" onclick="switchTab('length')">📏 长度（含市尺/市里）</button>
+    <button id="tabWeight" onclick="switchTab('weight')">⚖️ 重量（含斤/两/钱）</button>
+    <button id="tabVolume" onclick="switchTab('volume')">🧪 体积与面积（含亩）</button>
+    <button id="tabTemp" onclick="switchTab('temp')">🌡️ 温度换算</button>
+    <button id="tabFx" onclick="switchTab('fx')">💱 人民币汇率</button>
+</nav>
+
+<main class="container">
+    <!-- 长度 -->
+    <section id="panelLength" class="tab-panel show">
+        <div class="card">
+            <div class="card-title"><span>📏 长度换算（公制 / 市制 / 英制）</span></div>
+            <div class="row">
+                <input type="number" id="lenVal" class="mono" value="1" step="any" oninput="calcLength()" style="width: 150px;">
+                <select id="lenUnit" onchange="calcLength()">
+                    <option value="mm">毫米 (mm)</option>
+                    <option value="cm">厘米 (cm)</option>
+                    <option value="m" selected>米 (m)</option>
+                    <option value="km">千米 / 公里 (km)</option>
+                    <option value="cun">市寸 (1市寸 ≈ 3.333cm)</option>
+                    <option value="chi">市尺 (1市尺 = 1/3米)</option>
+                    <option value="li">市里 (1市里 = 500米)</option>
+                    <option value="in">英寸 (in)</option>
+                    <option value="ft">英尺 (ft)</option>
+                </select>
+            </div>
+            <table class="kv-table" id="lenTable"></table>
+        </div>
+    </section>
+
+    <!-- 重量 -->
+    <section id="panelWeight" class="tab-panel">
+        <div class="card">
+            <div class="card-title"><span>⚖️ 重量换算（含中国市斤/两/钱）</span></div>
+            <div class="row">
+                <input type="number" id="wtVal" class="mono" value="1" step="any" oninput="calcWeight()" style="width: 150px;">
+                <select id="wtUnit" onchange="calcWeight()">
+                    <option value="g">克 (g)</option>
+                    <option value="kg" selected>千克 / 公斤 (kg)</option>
+                    <option value="t">吨 (t)</option>
+                    <option value="jin">市斤 / 斤 (500g)</option>
+                    <option value="liang">市两 (50g, 1斤=10两)</option>
+                    <option value="qian">市钱 (5g, 1两=10钱)</option>
+                    <option value="oz">盎司 (oz)</option>
+                    <option value="lb">磅 (lb)</option>
+                </select>
+            </div>
+            <table class="kv-table" id="wtTable"></table>
+        </div>
+    </section>
+
+    <!-- 体积与面积 -->
+    <section id="panelVolume" class="tab-panel">
+        <div class="card">
+            <div class="card-title"><span>🧪 体积与常用面积（含市亩）</span></div>
+            <div class="row">
+                <input type="number" id="volVal" class="mono" value="1" step="any" oninput="calcVolume()" style="width: 150px;">
+                <select id="volUnit" onchange="calcVolume()">
+                    <option value="ml">毫升 (mL)</option>
+                    <option value="l" selected>升 (L)</option>
+                    <option value="m3">立方米 (m³)</option>
+                    <option value="m2">平方米 (㎡)</option>
+                    <option value="mu">市亩 (1亩 ≈ 666.67㎡)</option>
+                    <option value="ha">公顷 (ha, 1公顷 = 15亩)</option>
+                </select>
+            </div>
+            <table class="kv-table" id="volTable"></table>
+        </div>
+    </section>
+
+    <!-- 温度 -->
+    <section id="panelTemp" class="tab-panel">
+        <div class="card">
+            <div class="card-title"><span>🌡️ 温度换算</span></div>
+            <div class="row">
+                <input type="number" id="tempVal" class="mono" value="25" step="any" oninput="calcTemp()" style="width: 150px;">
+                <select id="tempUnit" onchange="calcTemp()">
+                    <option value="c" selected>摄氏度 (°C)</option>
+                    <option value="f">华氏度 (°F)</option>
+                    <option value="k">开尔文 (K)</option>
+                </select>
+            </div>
+            <table class="kv-table" id="tempTable"></table>
+        </div>
+    </section>
+
+    <!-- 人民币汇率 -->
+    <section id="panelFx" class="tab-panel">
+        <div class="card">
+            <div class="card-title">
+                <span>💱 常见外币与人民币 (CNY) 参考换算</span>
+                <span class="hint">内置参考汇率，可手动修改下方“1 外币 = ? CNY”</span>
+            </div>
+            <div class="row">
+                <input type="number" id="fxVal" class="mono" value="100" step="any" oninput="calcFx()" style="width: 150px;">
+                <select id="fxUnit" onchange="calcFx()">
+                    <option value="USD" selected>美元 (USD)</option>
+                    <option value="HKD">港币 (HKD)</option>
+                    <option value="EUR">欧元 (EUR)</option>
+                    <option value="JPY">日元 (JPY)</option>
+                    <option value="GBP">英镑 (GBP)</option>
+                    <option value="KRW">韩元 (KRW)</option>
+                    <option value="CNY">人民币 (CNY)</option>
+                </select>
+            </div>
+            <div class="row">
+                <span class="hint">1 USD =</span>
+                <input type="number" id="rateUSD" class="mono" value="7.25" step="0.01" oninput="calcFx()" style="width: 85px;">
+                <span class="hint">1 HKD =</span>
+                <input type="number" id="rateHKD" class="mono" value="0.93" step="0.01" oninput="calcFx()" style="width: 85px;">
+                <span class="hint">1 EUR =</span>
+                <input type="number" id="rateEUR" class="mono" value="7.85" step="0.01" oninput="calcFx()" style="width: 85px;">
+                <span class="hint">1 JPY =</span>
+                <input type="number" id="rateJPY" class="mono" value="0.048" step="0.001" oninput="calcFx()" style="width: 85px;">
+                <span class="hint">1 GBP =</span>
+                <input type="number" id="rateGBP" class="mono" value="9.20" step="0.01" oninput="calcFx()" style="width: 85px;">
+                <span class="hint">1 KRW =</span>
+                <input type="number" id="rateKRW" class="mono" value="0.0052" step="0.0001" oninput="calcFx()" style="width: 85px;">
+            </div>
+            <table class="kv-table" id="fxTable"></table>
+        </div>
+    </section>
+</main>
+
+<script>
+    const THEME_KEY = 'gh_note_web_unit_theme_v1';
+
+    window.addEventListener('DOMContentLoaded', () => {
+        if (localStorage.getItem(THEME_KEY) === 'dark') {
+            document.body.classList.add('dark');
+            document.getElementById('themeBtn').textContent = '☀️ 日间';
+        }
+        calcLength();
+        calcWeight();
+        calcVolume();
+        calcTemp();
+        calcFx();
+    });
+
+    function toggleTheme() {
+        const dark = document.body.classList.toggle('dark');
+        localStorage.setItem(THEME_KEY, dark ? 'dark' : 'light');
+        document.getElementById('themeBtn').textContent = dark ? '☀️ 日间' : '🌙 夜间';
+    }
+
+    function switchTab(tab) {
+        const map = { length: 'Length', weight: 'Weight', volume: 'Volume', temp: 'Temp', fx: 'Fx' };
+        Object.keys(map).forEach(k => {
+            const cap = map[k];
+            document.getElementById('tab' + cap).classList.toggle('active-tab', k === tab);
+            document.getElementById('panel' + cap).classList.toggle('show', k === tab);
+        });
+    }
+
+    function fmtNum(n) {
+        if (!Number.isFinite(n)) return '-';
+        return Number(n.toPrecision(8)).toString();
+    }
+
+    function renderRows(tableId, rows) {
+        const tb = document.getElementById(tableId);
+        tb.innerHTML = rows.map((r, idx) => `
+            <tr>
+                <th>${r.label}</th>
+                <td class="mono" id="${tableId}_v_${idx}">${r.val}</td>
+                <td style="width: 86px;"><button onclick="copyCell('${tableId}_v_${idx}')">复制</button></td>
+            </tr>
+        `).join('');
+    }
+
+    async function copyCell(id) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const txt = el.textContent;
+        try {
+            await navigator.clipboard.writeText(txt);
+        } catch (e) {
+            prompt('请手动复制：', txt);
+        }
+    }
+
+    function calcLength() {
+        const val = Number(document.getElementById('lenVal').value);
+        const unit = document.getElementById('lenUnit').value;
+        const toMeters = {
+            mm: 0.001,
+            cm: 0.01,
+            m: 1,
+            km: 1000,
+            cun: 1 / 30,
+            chi: 1 / 3,
+            li: 500,
+            in: 0.0254,
+            ft: 0.3048
+        };
+        const m = (Number.isFinite(val) ? val : 0) * (toMeters[unit] || 1);
+        renderRows('lenTable', [
+            { label: '毫米 (mm)', val: fmtNum(m / 0.001) },
+            { label: '厘米 (cm)', val: fmtNum(m / 0.01) },
+            { label: '米 (m)', val: fmtNum(m) },
+            { label: '千米 / 公里 (km)', val: fmtNum(m / 1000) },
+            { label: '市寸', val: fmtNum(m * 30) },
+            { label: '市尺', val: fmtNum(m * 3) },
+            { label: '市里', val: fmtNum(m / 500) },
+            { label: '英寸 (in)', val: fmtNum(m / 0.0254) },
+            { label: '英尺 (ft)', val: fmtNum(m / 0.3048) }
+        ]);
+    }
+
+    function calcWeight() {
+        const val = Number(document.getElementById('wtVal').value);
+        const unit = document.getElementById('wtUnit').value;
+        const toGrams = {
+            g: 1,
+            kg: 1000,
+            t: 1000000,
+            jin: 500,
+            liang: 50,
+            qian: 5,
+            oz: 28.349523125,
+            lb: 453.59237
+        };
+        const g = (Number.isFinite(val) ? val : 0) * (toGrams[unit] || 1);
+        renderRows('wtTable', [
+            { label: '克 (g)', val: fmtNum(g) },
+            { label: '千克 / 公斤 (kg)', val: fmtNum(g / 1000) },
+            { label: '吨 (t)', val: fmtNum(g / 1000000) },
+            { label: '市斤 / 斤 (500g)', val: fmtNum(g / 500) },
+            { label: '市两 (50g)', val: fmtNum(g / 50) },
+            { label: '市钱 (5g)', val: fmtNum(g / 5) },
+            { label: '盎司 (oz)', val: fmtNum(g / 28.349523125) },
+            { label: '磅 (lb)', val: fmtNum(g / 453.59237) }
+        ]);
+    }
+
+    function calcVolume() {
+        const val = Number(document.getElementById('volVal').value);
+        const unit = document.getElementById('volUnit').value;
+        const v = Number.isFinite(val) ? val : 0;
+
+        let liters = 0;
+        let sqm = 0;
+        if (unit === 'ml') { liters = v / 1000; sqm = v / 1000; }
+        else if (unit === 'l') { liters = v; sqm = v; }
+        else if (unit === 'm3') { liters = v * 1000; sqm = v; }
+        else if (unit === 'm2') { sqm = v; liters = v; }
+        else if (unit === 'mu') { sqm = v * (2000 / 3); liters = sqm; }
+        else if (unit === 'ha') { sqm = v * 10000; liters = sqm; }
+
+        renderRows('volTable', [
+            { label: '毫升 (mL)', val: fmtNum(liters * 1000) },
+            { label: '升 (L)', val: fmtNum(liters) },
+            { label: '立方米 (m³)', val: fmtNum(liters / 1000) },
+            { label: '平方米 (㎡)', val: fmtNum(sqm) },
+            { label: '市亩', val: fmtNum(sqm / (2000 / 3)) },
+            { label: '公顷 (ha)', val: fmtNum(sqm / 10000) }
+        ]);
+    }
+
+    function calcTemp() {
+        const val = Number(document.getElementById('tempVal').value);
+        const unit = document.getElementById('tempUnit').value;
+        const t = Number.isFinite(val) ? val : 0;
+
+        let c = t;
+        if (unit === 'f') c = (t - 32) * 5 / 9;
+        else if (unit === 'k') c = t - 273.15;
+
+        const f = c * 9 / 5 + 32;
+        const k = c + 273.15;
+
+        renderRows('tempTable', [
+            { label: '摄氏度 (°C)', val: fmtNum(c) },
+            { label: '华氏度 (°F)', val: fmtNum(f) },
+            { label: '开尔文 (K)', val: fmtNum(k) }
+        ]);
+    }
+
+    function calcFx() {
+        const val = Number(document.getElementById('fxVal').value);
+        const unit = document.getElementById('fxUnit').value;
+        const amount = Number.isFinite(val) ? val : 0;
+
+        const rates = {
+            CNY: 1,
+            USD: Number(document.getElementById('rateUSD').value) || 7.25,
+            HKD: Number(document.getElementById('rateHKD').value) || 0.93,
+            EUR: Number(document.getElementById('rateEUR').value) || 7.85,
+            JPY: Number(document.getElementById('rateJPY').value) || 0.048,
+            GBP: Number(document.getElementById('rateGBP').value) || 9.20,
+            KRW: Number(document.getElementById('rateKRW').value) || 0.0052
+        };
+
+        const cny = amount * (rates[unit] || 1);
+        renderRows('fxTable', [
+            { label: '人民币 (CNY)', val: fmtNum(cny / rates.CNY) },
+            { label: '美元 (USD)', val: fmtNum(cny / rates.USD) },
+            { label: '港币 (HKD)', val: fmtNum(cny / rates.HKD) },
+            { label: '欧元 (EUR)', val: fmtNum(cny / rates.EUR) },
+            { label: '日元 (JPY)', val: fmtNum(cny / rates.JPY) },
+            { label: '英镑 (GBP)', val: fmtNum(cny / rates.GBP) },
+            { label: '韩元 (KRW)', val: fmtNum(cny / rates.KRW) }
+        ]);
+    }
+</script>
+
+</body>
+</html>

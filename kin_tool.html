@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>亲戚称呼计算器与速查 (note-web)</title>
+    <style>
+        :root {
+            --bg-color: #f4f5f7;
+            --panel-bg: #ffffff;
+            --sub-bg: #fafbfc;
+            --hover-bg: #f0f3f6;
+            --active-bg: #e8f0fe;
+            --text-main: #1f2328;
+            --text-muted: #656d76;
+            --border-color: #d0d7de;
+            --border-soft: #e6ebf0;
+            --primary-color: #0969da;
+            --primary-hover: #0550ae;
+            --success-color: #1a7f37;
+            --danger-color: #cf222e;
+            --accent-bg: #eef6ff;
+        }
+
+        body.dark {
+            --bg-color: #0d1117;
+            --panel-bg: #161b22;
+            --sub-bg: #0d1117;
+            --hover-bg: #21262d;
+            --active-bg: #1f3a5f;
+            --text-main: #e6edf3;
+            --text-muted: #8b949e;
+            --border-color: #30363d;
+            --border-soft: #21262d;
+            --primary-color: #2f81f7;
+            --primary-hover: #1f6feb;
+            --success-color: #3fb950;
+            --danger-color: #f85149;
+            --accent-bg: #162438;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+            background: var(--bg-color);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            min-height: 54px;
+            background: var(--panel-bg);
+            border-bottom: 1px solid var(--border-color);
+            padding: 8px 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .brand {
+            font-size: 15px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .badge {
+            font-size: 12px;
+            padding: 2px 8px;
+            border-radius: 12px;
+            background: rgba(26, 127, 55, 0.14);
+            color: var(--success-color);
+            font-weight: 500;
+        }
+
+        .nav-tabs {
+            background: var(--panel-bg);
+            border-bottom: 1px solid var(--border-color);
+            padding: 8px 14px;
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        button {
+            padding: 6px 11px;
+            border-radius: 6px;
+            border: 1px solid var(--border-color);
+            background: var(--hover-bg);
+            color: var(--text-main);
+            font-size: 12px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            transition: all 0.15s;
+        }
+
+        button:hover { background: var(--active-bg); }
+
+        button.primary {
+            background: var(--primary-color);
+            color: #ffffff;
+            border-color: var(--primary-color);
+            font-weight: 600;
+        }
+
+        button.primary:hover { background: var(--primary-hover); }
+
+        button.active-tab {
+            background: var(--primary-color);
+            color: #ffffff;
+            border-color: var(--primary-color);
+            font-weight: 600;
+        }
+
+        .container {
+            flex: 1;
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            max-width: 1280px;
+            width: 100%;
+            margin: 0 auto;
+        }
+
+        .tab-panel { display: none; flex-direction: column; gap: 14px; }
+        .tab-panel.show { display: flex; }
+
+        .card {
+            background: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .card-title {
+            font-size: 14px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .row {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        input[type="text"],
+        select {
+            padding: 6px 10px;
+            border-radius: 6px;
+            border: 1px solid var(--border-color);
+            background: var(--sub-bg);
+            color: var(--text-main);
+            font-size: 13px;
+            outline: none;
+        }
+
+        input[type="text"]:focus,
+        select:focus { border-color: var(--primary-color); }
+
+        .chain-box {
+            background: var(--sub-bg);
+            border: 1px solid var(--border-soft);
+            border-radius: 6px;
+            padding: 10px 12px;
+            min-height: 42px;
+            font-size: 13px;
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .chain-pill {
+            padding: 2px 8px;
+            border-radius: 12px;
+            background: var(--accent-bg);
+            border: 1px solid var(--border-color);
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .result-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .result-box {
+            background: var(--sub-bg);
+            border: 1px solid var(--border-soft);
+            border-radius: 8px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .result-label { font-size: 12px; color: var(--text-muted); }
+        .result-title { font-size: 18px; font-weight: 700; color: var(--primary-color); }
+        .result-sub { font-size: 12px; color: var(--text-muted); line-height: 1.5; }
+
+        .quick-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 10px;
+        }
+
+        .quick-card {
+            background: var(--sub-bg);
+            border: 1px solid var(--border-soft);
+            border-radius: 8px;
+            padding: 10px 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            cursor: pointer;
+            transition: border-color 0.12s, transform 0.1s;
+        }
+
+        .quick-card:hover {
+            border-color: var(--primary-color);
+            transform: translateY(-1px);
+        }
+
+        .quick-name { font-size: 14px; font-weight: 700; }
+        .quick-chain { font-size: 12px; color: var(--primary-color); font-weight: 600; }
+        .quick-note { font-size: 12px; color: var(--text-muted); }
+
+        .hint { font-size: 12px; color: var(--text-muted); line-height: 1.5; }
+
+        @media (max-width: 760px) {
+            .result-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="brand">
+        <span>🏮 亲戚称呼计算器与速查</span>
+        <span class="badge">note-web · 双模块合集</span>
+    </div>
+    <div class="row">
+        <button onclick="toggleTheme()" id="themeBtn">🌙 夜间</button>
+    </div>
+</header>
+
+<nav class="nav-tabs">
+    <button id="tabCalc" class="active-tab" onclick="switchTab('calc')">🧩 模块一：关系链点选推算</button>
+    <button id="tabQuick" onclick="switchTab('quick')">📖 模块二：常见亲戚速查</button>
+</nav>
+
+<main class="container">
+    <!-- 模块一：关系链点选推算 -->
+    <section id="panelCalc" class="tab-panel show">
+        <div class="card">
+            <div class="card-title">
+                <span>🧩 关系链点选推算（“我叫他什么” &amp; “他叫我什么”）</span>
+                <div class="row">
+                    <button onclick="undoStep()">↩️ 回退一步</button>
+                    <button onclick="clearChain()">🗑️ 清空重算</button>
+                </div>
+            </div>
+
+            <div class="row">
+                <span class="hint">我的性别：</span>
+                <select id="myGender" onchange="renderChainResult()">
+                    <option value="M" selected>男</option>
+                    <option value="F">女</option>
+                </select>
+                <span class="hint">按顺序点击关系按钮（如：妈 → 爸 → 哥 → 儿子）：</span>
+            </div>
+
+            <div class="row">
+                <button onclick="pushRel('F_DAD')">爸爸</button>
+                <button onclick="pushRel('F_MOM')">妈妈</button>
+                <button onclick="pushRel('HUSBAND')">丈夫</button>
+                <button onclick="pushRel('WIFE')">妻子</button>
+                <button onclick="pushRel('ELDER_BRO')">哥哥</button>
+                <button onclick="pushRel('YOUNGER_BRO')">弟弟</button>
+                <button onclick="pushRel('ELDER_SIS')">姐姐</button>
+                <button onclick="pushRel('YOUNGER_SIS')">妹妹</button>
+                <button onclick="pushRel('SON')">儿子</button>
+                <button onclick="pushRel('DAUGHTER')">女儿</button>
+            </div>
+
+            <div id="chainBox" class="chain-box">
+                <span class="hint">当前关系链：我（尚未选择）</span>
+            </div>
+
+            <div class="result-grid">
+                <div class="result-box">
+                    <div class="result-label">我应该称呼对方</div>
+                    <div id="callTargetText" class="result-title">我自己</div>
+                    <div id="callTargetDetail" class="result-sub">点击上方关系按钮开始推算</div>
+                    <div class="row" style="margin-top: 4px;">
+                        <button onclick="copyTextValue('callTargetText')">复制称呼</button>
+                    </div>
+                </div>
+                <div class="result-box">
+                    <div class="result-label">对方应该称呼我</div>
+                    <div id="callMeText" class="result-title">我自己</div>
+                    <div id="callMeDetail" class="result-sub">双向称呼自动对照</div>
+                    <div class="row" style="margin-top: 4px;">
+                        <button onclick="copyTextValue('callMeText')">复制称呼</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 模块二：常见亲戚速查 -->
+    <section id="panelQuick" class="tab-panel">
+        <div class="card">
+            <div class="card-title">
+                <span>📖 常见易混亲戚速查</span>
+                <span class="hint">点击任意卡片可直接把关系链带入“关系链点选推算”</span>
+            </div>
+            <div class="row">
+                <input type="text" id="quickSearchInput" placeholder="搜索称呼或关系，如：表舅、姑父、连襟、堂姐..." oninput="renderQuickCards()" style="flex: 1; min-width: 200px;">
+                <select id="quickSideFilter" onchange="renderQuickCards()">
+                    <option value="all" selected>全部脉系</option>
+                    <option value="paternal">父系 / 堂亲</option>
+                    <option value="maternal">母系 / 表亲</option>
+                    <option value="inlaw">姻亲 / 晚辈</option>
+                </select>
+            </div>
+            <div id="quickCardsGrid" class="quick-grid"></div>
+        </div>
+    </section>
+</main>
+
+<script>
+    const THEME_KEY = 'gh_note_web_kin_theme_v1';
+
+    const REL_LABEL_MAP = {
+        F_DAD: '爸爸',
+        F_MOM: '妈妈',
+        HUSBAND: '丈夫',
+        WIFE: '妻子',
+        ELDER_BRO: '哥哥',
+        YOUNGER_BRO: '弟弟',
+        ELDER_SIS: '姐姐',
+        YOUNGER_SIS: '妹妹',
+        SON: '儿子',
+        DAUGHTER: '女儿'
+    };
+
+    // 常见路径映射（支持常见组合与双向反推提示）
+    const CHAIN_RULES = {
+        '': { callTarget: '我自己', callMe: '我自己', detail: '当前未添加关系步骤' },
+        'F_DAD': { callTarget: '爸 / 爸爸', callMe: '儿 / 女', detail: '父系第一代长辈' },
+        'F_MOM': { callTarget: '妈 / 妈妈', callMe: '儿 / 女', detail: '父系第一代长辈' },
+        'HUSBAND': { callTarget: '老公 / 丈夫', callMe: '老婆 / 妻子', detail: '配偶关系' },
+        'WIFE': { callTarget: '老婆 / 妻子', callMe: '老公 / 丈夫', detail: '配偶关系' },
+        'ELDER_BRO': { callTarget: '哥 / 哥哥', callMe: '弟 / 妹', detail: '同辈兄长' },
+        'YOUNGER_BRO': { callTarget: '弟 / 弟弟', callMe: '哥 / 姐', detail: '同辈胞弟' },
+        'ELDER_SIS': { callTarget: '姐 / 姐姐', callMe: '弟 / 妹', detail: '同辈长姐' },
+        'YOUNGER_SIS': { callTarget: '妹 / 妹妹', callMe: '哥 / 姐', detail: '同辈胞妹' },
+        'SON': { callTarget: '儿子', callMe: '爸 / 妈', detail: '第一代直系晚辈' },
+        'DAUGHTER': { callTarget: '女儿', callMe: '爸 / 妈', detail: '第一代直系晚辈' },
+
+        'F_DAD>F_DAD': { callTarget: '爷爷 / 阿公', callMe: '孙子 / 孙女', detail: '祖父（父系第二代长辈）' },
+        'F_DAD>F_MOM': { callTarget: '奶奶 / 阿婆', callMe: '孙子 / 孙女', detail: '祖母（父系第二代长辈）' },
+        'F_MOM>F_DAD': { callTarget: '外公 / 姥爷', callMe: '外孙 / 外孙女', detail: '外祖父（母系第二代长辈）' },
+        'F_MOM>F_MOM': { callTarget: '外婆 / 姥姥', callMe: '外孙 / 外孙女', detail: '外祖母（母系第二代长辈）' },
+
+        'F_DAD>ELDER_BRO': { callTarget: '伯父 / 大爷', callMe: '侄子 / 侄女', detail: '爸爸的哥哥（父系长辈）' },
+        'F_DAD>YOUNGER_BRO': { callTarget: '叔叔 / 叔父', callMe: '侄子 / 侄女', detail: '爸爸的弟弟（父系长辈）' },
+        'F_DAD>ELDER_SIS': { callTarget: '姑妈 / 大姑', callMe: '侄子 / 侄女', detail: '爸爸的姐姐（父系长辈）' },
+        'F_DAD>YOUNGER_SIS': { callTarget: '姑妈 / 小姑', callMe: '侄子 / 侄女', detail: '爸爸的妹妹（父系长辈）' },
+        'F_DAD>ELDER_SIS>HUSBAND': { callTarget: '姑父 / 姑丈', callMe: '侄子 / 侄女', detail: '姑妈的丈夫' },
+        'F_DAD>YOUNGER_SIS>HUSBAND': { callTarget: '姑父 / 姑丈', callMe: '侄子 / 侄女', detail: '姑妈的丈夫' },
+
+        'F_MOM>ELDER_BRO': { callTarget: '大舅 / 舅舅', callMe: '外甥 / 外甥女', detail: '妈妈的哥哥（母系长辈）' },
+        'F_MOM>YOUNGER_BRO': { callTarget: '小舅 / 舅舅', callMe: '外甥 / 外甥女', detail: '妈妈的弟弟（母系长辈）' },
+        'F_MOM>ELDER_BRO>WIFE': { callTarget: '舅妈', callMe: '外甥 / 外甥女', detail: '舅舅的妻子' },
+        'F_MOM>YOUNGER_BRO>WIFE': { callTarget: '舅妈', callMe: '外甥 / 外甥女', detail: '舅舅的妻子' },
+        'F_MOM>ELDER_SIS': { callTarget: '大姨 / 姨妈', callMe: '外甥 / 外甥女', detail: '妈妈的姐姐（母系长辈）' },
+        'F_MOM>YOUNGER_SIS': { callTarget: '小姨 / 姨妈', callMe: '外甥 / 外甥女', detail: '妈妈的妹妹（母系长辈）' },
+        'F_MOM>ELDER_SIS>HUSBAND': { callTarget: '姨父 / 姨丈', callMe: '外甥 / 外甥女', detail: '姨妈的丈夫' },
+        'F_MOM>YOUNGER_SIS>HUSBAND': { callTarget: '姨父 / 姨丈', callMe: '外甥 / 外甥女', detail: '姨妈的丈夫' },
+
+        'F_DAD>ELDER_BRO>SON': { callTarget: '堂哥 / 堂弟', callMe: '堂弟 / 堂哥 / 堂妹 / 堂姐', detail: '伯父的儿子（按年龄大小区分哥/弟）' },
+        'F_DAD>YOUNGER_BRO>SON': { callTarget: '堂哥 / 堂弟', callMe: '堂弟 / 堂哥 / 堂妹 / 堂姐', detail: '叔叔的儿子（按年龄大小区分哥/弟）' },
+        'F_MOM>ELDER_BRO>SON': { callTarget: '表哥 / 表弟', callMe: '表弟 / 表哥 / 表妹 / 表姐', detail: '舅舅的儿子（按年龄大小区分哥/弟）' },
+        'F_MOM>YOUNGER_BRO>SON': { callTarget: '表哥 / 表弟', callMe: '表弟 / 表哥 / 表妹 / 表姐', detail: '舅舅的儿子（按年龄大小区分哥/弟）' },
+        'F_MOM>ELDER_BRO>DAUGHTER': { callTarget: '表姐 / 表妹', callMe: '表弟 / 表哥 / 表妹 / 表姐', detail: '舅舅的女儿（按年龄大小区分姐/妹）' },
+        'F_MOM>YOUNGER_BRO>DAUGHTER': { callTarget: '表姐 / 表妹', callMe: '表弟 / 表哥 / 表妹 / 表姐', detail: '舅舅的女儿（按年龄大小区分姐/妹）' },
+        'F_MOM>ELDER_BRO>SON>SON': { callTarget: '表侄 / 表侄子', callMe: '表叔 / 表伯 / 表姑', detail: '表兄弟的儿子' },
+        'F_MOM>ELDER_BRO>SON>SON>SON': { callTarget: '表侄孙', callMe: '表叔公 / 表姑婆', detail: '表侄的儿子' },
+        'F_MOM>ELDER_BRO>SON>SON>SON>SON': { callTarget: '表侄曾孙', callMe: '表太叔公 / 表太姑婆', detail: '表侄孙的儿子' },
+
+        'ELDER_BRO>SON': { callTarget: '侄子', callMe: '伯父 / 伯母', detail: '哥哥的儿子' },
+        'YOUNGER_BRO>SON': { callTarget: '侄子', callMe: '叔叔 / 婶婶', detail: '弟弟的儿子' },
+        'ELDER_SIS>SON': { callTarget: '外甥', callMe: '舅舅 / 舅妈', detail: '姐姐的儿子' },
+        'YOUNGER_SIS>SON': { callTarget: '外甥', callMe: '舅舅 / 舅妈', detail: '妹妹的儿子' },
+
+        'HUSBAND>F_DAD': { callTarget: '公公', callMe: '儿媳', detail: '丈夫的父亲' },
+        'HUSBAND>F_MOM': { callTarget: '婆婆', callMe: '儿媳', detail: '丈夫的母亲' },
+        'WIFE>F_DAD': { callTarget: '岳父 / 丈人', callMe: '女婿', detail: '妻子的父亲' },
+        'WIFE>F_MOM': { callTarget: '岳母 / 丈母娘', callMe: '女婿', detail: '妻子的母亲' },
+        'WIFE>ELDER_SIS>HUSBAND': { callTarget: '连襟 / 襟兄', callMe: '连襟 / 襟弟', detail: '姐妹丈夫之间的称呼' },
+        'WIFE>YOUNGER_SIS>HUSBAND': { callTarget: '连襟 / 襟弟', callMe: '连襟 / 襟兄', detail: '姐妹丈夫之间的称呼' },
+        'HUSBAND>ELDER_BRO>WIFE': { callTarget: '妯娌 / 嫂子', callMe: '妯娌 / 弟妹', detail: '兄弟妻子之间的称呼' }
+    };
+
+    const QUICK_KIN_ITEMS = [
+        { name: '表舅', chain: ['F_MOM', 'ELDER_BRO', 'SON'], side: 'maternal', note: '妈妈的表兄弟 / 表姐妹的舅舅（常见泛指）' },
+        { name: '表哥 / 表弟', chain: ['F_MOM', 'ELDER_BRO', 'SON'], side: 'maternal', note: '舅舅、姨妈或姑妈的儿子，按长幼分哥/弟' },
+        { name: '表姐 / 表妹', chain: ['F_MOM', 'ELDER_BRO', 'DAUGHTER'], side: 'maternal', note: '舅舅、姨妈或姑妈的女儿，按长幼分姐/妹' },
+        { name: '堂哥 / 堂弟', chain: ['F_DAD', 'ELDER_BRO', 'SON'], side: 'paternal', note: '伯父或叔叔的儿子，同宗父系同辈' },
+        { name: '姑父 / 姑丈', chain: ['F_DAD', 'ELDER_SIS', 'HUSBAND'], side: 'paternal', note: '爸爸姐妹的丈夫' },
+        { name: '姨父 / 姨丈', chain: ['F_MOM', 'ELDER_SIS', 'HUSBAND'], side: 'maternal', note: '妈妈姐妹的丈夫' },
+        { name: '舅妈', chain: ['F_MOM', 'ELDER_BRO', 'WIFE'], side: 'maternal', note: '妈妈兄弟的妻子' },
+        { name: '外甥', chain: ['ELDER_SIS', 'SON'], side: 'inlaw', note: '姐妹的儿子（与“侄子”区分：侄子是兄弟的儿子）' },
+        { name: '连襟', chain: ['WIFE', 'ELDER_SIS', 'HUSBAND'], side: 'inlaw', note: '连桥/襟兄襟弟，妻子的姐妹之夫' },
+        { name: '妯娌', chain: ['HUSBAND', 'ELDER_BRO', 'WIFE'], side: 'inlaw', note: '兄弟的妻子之间互称' }
+    ];
+
+    let relChain = [];
+
+    window.addEventListener('DOMContentLoaded', () => {
+        if (localStorage.getItem(THEME_KEY) === 'dark') {
+            document.body.classList.add('dark');
+            document.getElementById('themeBtn').textContent = '☀️ 日间';
+        }
+        renderChainResult();
+        renderQuickCards();
+    });
+
+    function toggleTheme() {
+        const dark = document.body.classList.toggle('dark');
+        localStorage.setItem(THEME_KEY, dark ? 'dark' : 'light');
+        document.getElementById('themeBtn').textContent = dark ? '☀️ 日间' : '🌙 夜间';
+    }
+
+    function switchTab(tab) {
+        const map = { calc: 'Calc', quick: 'Quick' };
+        Object.keys(map).forEach(k => {
+            const cap = map[k];
+            document.getElementById('tab' + cap).classList.toggle('active-tab', k === tab);
+            document.getElementById('panel' + cap).classList.toggle('show', k === tab);
+        });
+    }
+
+    function pushRel(code) {
+        if (relChain.length >= 12) return;
+        relChain.push(code);
+        renderChainResult();
+    }
+
+    function undoStep() {
+        relChain.pop();
+        renderChainResult();
+    }
+
+    function clearChain() {
+        relChain = [];
+        renderChainResult();
+    }
+
+    function renderChainResult() {
+        const box = document.getElementById('chainBox');
+        if (relChain.length === 0) {
+            box.innerHTML = '<span class="hint">当前关系链：我（尚未选择）</span>';
+        } else {
+            const pills = relChain.map(c => `<span class="chain-pill">${REL_LABEL_MAP[c] || c}</span>`).join(' → ');
+            box.innerHTML = `<span class="chain-pill">我</span> → ${pills}`;
+        }
+
+        const key = relChain.join('>');
+        const matched = CHAIN_RULES[key];
+        const myGender = document.getElementById('myGender').value;
+
+        if (matched) {
+            document.getElementById('callTargetText').textContent = matched.callTarget;
+            document.getElementById('callTargetDetail').textContent = matched.detail;
+            let reverseCall = matched.callMe;
+            if (key === '' && myGender === 'F') reverseCall = '我自己（女）';
+            document.getElementById('callMeText').textContent = reverseCall;
+            document.getElementById('callMeDetail').textContent = `路径编码：${key || 'SELF'}（部分称呼需结合年龄大小或方言习惯）`;
+        } else {
+            const readable = relChain.map(c => REL_LABEL_MAP[c] || c).join('的');
+            document.getElementById('callTargetText').textContent = `${readable}（暂无内置精确词条）`;
+            document.getElementById('callTargetDetail').textContent = '较长或分支较多的跨代/姻亲链可按辈分顺推或咨询长辈确认';
+            document.getElementById('callMeText').textContent = '按辈分逆推（长辈称晚辈/小辈称长辈）';
+            document.getElementById('callMeDetail').textContent = `当前链长 ${relChain.length} 步`;
+        }
+    }
+
+    function renderQuickCards() {
+        const kw = document.getElementById('quickSearchInput').value.trim().toLowerCase();
+        const side = document.getElementById('quickSideFilter').value;
+        const grid = document.getElementById('quickCardsGrid');
+
+        const list = QUICK_KIN_ITEMS.filter(item => {
+            if (side !== 'all' && item.side !== side) return false;
+            if (!kw) return true;
+            const chainStr = item.chain.map(c => REL_LABEL_MAP[c] || c).join('');
+            return item.name.toLowerCase().includes(kw) || item.note.toLowerCase().includes(kw) || chainStr.includes(kw);
+        });
+
+        if (list.length === 0) {
+            grid.innerHTML = '<div class="hint">没有匹配的常见亲戚词条</div>';
+            return;
+        }
+
+        grid.innerHTML = list.map(item => {
+            const chainText = '我 → ' + item.chain.map(c => REL_LABEL_MAP[c] || c).join(' → ');
+            return `
+                <div class="quick-card" onclick="applyQuickChain('${item.chain.join(',')}')">
+                    <div class="quick-name">${item.name}</div>
+                    <div class="quick-chain">${chainText}</div>
+                    <div class="quick-note">${item.note}</div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    function applyQuickChain(csvCodes) {
+        relChain = csvCodes ? csvCodes.split(',').filter(Boolean) : [];
+        switchTab('calc');
+        renderChainResult();
+    }
+
+    async function copyTextValue(id) {
+        const txt = document.getElementById(id).textContent || '';
+        if (!txt) return;
+        try {
+            await navigator.clipboard.writeText(txt);
+        } catch (e) {
+            prompt('请手动复制：', txt);
+        }
+    }
+</script>
+
+</body>
+</html>

@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ISO 3166-1 國家與地區代碼查詢</title>
+  <style>
+    :root {
+      --bg: #f6f8fa;
+      --card: #ffffff;
+      --text: #1f2328;
+      --muted: #656d76;
+      --border: #d0d7de;
+      --accent: #0969da;
+      --accent-bg: #ddf4ff;
+      --hover: #f3f4f6;
+      --ok: #1a7f37;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 20px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft JhengHei", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .wrap {
+      max-width: 1060px;
+      margin: 0 auto;
+    }
+    .top-bar {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .title-group h1 {
+      margin: 0;
+      font-size: 18px;
+    }
+    .title-group .sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      flex: 1 1 520px;
+      justify-content: flex-end;
+    }
+    input[type="search"] {
+      flex: 1 1 240px;
+      min-width: 200px;
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 14px;
+      outline: none;
+    }
+    input[type="search"]:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(9, 105, 218, 0.15);
+    }
+    button, .chip {
+      padding: 7px 11px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--card);
+      color: var(--text);
+      font-size: 13px;
+      cursor: pointer;
+    }
+    button:hover, .chip:hover {
+      background: var(--hover);
+    }
+    .chip.active {
+      background: var(--accent-bg);
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .table-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+    th, td {
+      padding: 9px 12px;
+      border-bottom: 1px solid #eaeef2;
+      text-align: left;
+    }
+    th {
+      background: #f6f8fa;
+      color: var(--muted);
+      font-weight: 600;
+      position: sticky;
+      top: 0;
+      user-select: none;
+    }
+    tbody tr:hover {
+      background: #f6f8fa;
+    }
+    .code-2 {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-weight: 700;
+      color: var(--accent);
+      cursor: pointer;
+    }
+    .code-mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .cn-name {
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .copy-row-btn {
+      padding: 4px 8px;
+      font-size: 12px;
+    }
+    .hide-en .col-en,
+    .hide-en .th-en {
+      display: none;
+    }
+    .hide-num .col-num,
+    .hide-num .th-num {
+      display: none;
+    }
+    .toast {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      background: #1f2328;
+      color: #fff;
+      padding: 9px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: all 0.2s ease;
+      pointer-events: none;
+      z-index: 99;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top-bar">
+      <div class="title-group">
+        <h1>ISO 3166-1 國家與地區代碼</h1>
+        <div class="sub" id="stats">共 249 筆 · 點擊代碼或名稱即可複製</div>
+      </div>
+      <div class="controls">
+        <input id="q" type="search" placeholder="搜尋：US、美國、KR、韓國、840、United States..." autofocus />
+        <button id="clearBtn" type="button">清空</button>
+        <button class="chip" id="toggleNum" type="button">數字碼</button>
+        <button class="chip active" id="toggleEn" type="button">英文名</button>
+      </div>
+    </div>
+
+    <div class="table-card">
+      <table id="isoTable">
+        <thead>
+          <tr>
+            <th style="width:86px;">二位碼</th>
+            <th style="width:86px;">三位碼</th>
+            <th class="th-num" style="width:86px;">數字碼</th>
+            <th>中文名稱</th>
+            <th class="th-en">英文名稱</th>
+            <th style="width:92px;">複製</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">已複製</div>
+
+  <script>
+    const DATA = [
+      ["AD","AND","020","安道爾","Andorra"],
+      ["AE","ARE","784","阿聯酋","United Arab Emirates"],
+      ["AF","AFG","004","阿富汗","Afghanistan"],
+      ["AG","ATG","028","安提瓜和巴布達","Antigua and Barbuda"],
+      ["AI","AIA","660","安圭拉","Anguilla"],
+      ["AL","ALB","008","阿爾巴尼亞","Albania"],
+      ["AM","ARM","051","亞美尼亞","Armenia"],
+      ["AO","AGO","024","安哥拉","Angola"],
+      ["AQ","ATA","010","南極洲","Antarctica"],
+      ["AR","ARG","032","阿根廷","Argentina"],
+      ["AS","ASM","016","美屬薩摩亞","American Samoa"],
+      ["AT","AUT","040","奧地利","Austria"],
+      ["AU","AUS","036","澳大利亞","Australia"],
+      ["AW","ABW","533","阿魯巴","Aruba"],
+      ["AX","ALA","248","奧蘭群島","Åland Islands"],
+      ["AZ","AZE","031","阿塞拜疆","Azerbaijan"],
+      ["BA","BIH","070","波黑","Bosnia and Herzegovina"],
+      ["BB","BRB","052","巴巴多斯","Barbados"],
+      ["BD","BGD","050","孟加拉國","Bangladesh"],
+      ["BE","BEL","056","比利時","Belgium"],
+      ["BF","BFA","854","布基納法索","Burkina Faso"],
+      ["BG","BGR","100","保加利亞","Bulgaria"],
+      ["BH","BHR","048","巴林","Bahrain"],
+      ["BI","BDI","108","布隆迪","Burundi"],
+      ["BJ","BEN","204","貝寧","Benin"],
+      ["BL","BLM","652","聖巴泰勒米","Saint Barthélemy"],
+      ["BM","BMU","060","百慕大","Bermuda"],
+      ["BN","BRN","096","文萊","Brunei Darussalam"],
+      ["BO","BOL","068","玻利維亞","Bolivia"],
+      ["BQ","BES","535","荷蘭加勒比區","Bonaire, Sint Eustatius and Saba"],
+      ["BR","BRA","076","巴西","Brazil"],
+      ["BS","BHS","044","巴哈馬","Bahamas"],
+      ["BT","BTN","064","不丹","Bhutan"],
+      ["BV","BVT","074","布韋島","Bouvet Island"],
+      ["BW","BWA","072","博茨瓦納","Botswana"],
+      ["BY","BLR","112","白俄羅斯","Belarus"],
+      ["BZ","BLZ","084","伯利茲","Belize"],
+      ["CA","CAN","124","加拿大","Canada"],
+      ["CC","CCK","166","科科斯（基林）群島","Cocos (Keeling) Islands"],
+      ["CD","COD","180","剛果（金）","Congo, Democratic Republic of the"],
+      ["CF","CAF","140","中非","Central African Republic"],
+      ["CG","COG","178","剛果（布）","Congo"],
+      ["CH","CHE","756","瑞士","Switzerland"],
+      ["CI","CIV","384","科特迪瓦","Côte d'Ivoire"],
+      ["CK","COK","184","庫克群島","Cook Islands"],
+      ["CL","CHL","152","智利","Chile"],
+      ["CM","CMR","120","喀麥隆","Cameroon"],
+      ["CN","CHN","156","中國","China"],
+      ["CO","COL","170","哥倫比亞","Colombia"],
+      ["CR","CRI","188","哥斯達黎加","Costa Rica"],
+      ["CU","CUB","192","古巴","Cuba"],
+      ["CV","CPV","132","佛得角","Cabo Verde"],
+      ["CW","CUW","531","庫拉索","Curaçao"],
+      ["CX","CXR","162","聖誕島","Christmas Island"],
+      ["CY","CYP","196","塞浦路斯","Cyprus"],
+      ["CZ","CZE","203","捷克","Czechia"],
+      ["DE","DEU","276","德國","Germany"],
+      ["DJ","DJI","262","吉布提","Djibouti"],
+      ["DK","DNK","208","丹麥","Denmark"],
+      ["DM","DMA","212","多米尼克","Dominica"],
+      ["DO","DOM","214","多米尼加","Dominican Republic"],
+      ["DZ","DZA","012","阿爾及利亞","Algeria"],
+      ["EC","ECU","218","厄瓜多爾","Ecuador"],
+      ["EE","EST","233","愛沙尼亞","Estonia"],
+      ["EG","EGY","818","埃及","Egypt"],
+      ["EH","ESH","732","西撒哈拉","Western Sahara"],
+      ["ER","ERI","232","厄立特里亞","Eritrea"],
+      ["ES","ESP","724","西班牙","Spain"],
+      ["ET","ETH","231","埃塞俄比亞","Ethiopia"],
+      ["FI","FIN","246","芬蘭","Finland"],
+      ["FJ","FJI","242","斐濟","Fiji"],
+      ["FK","FLK","238","福克蘭群島（馬爾維納斯）","Falkland Islands (Malvinas)"],
+      ["FM","FSM","583","密克羅尼西亞","Micronesia"],
+      ["FO","FRO","234","法羅群島","Faroe Islands"],
+      ["FR","FRA","250","法國","France"],
+      ["GA","GAB","266","加蓬","Gabon"],
+      ["GB","GBR","826","英國","United Kingdom"],
+      ["GD","GRD","308","格林納達","Grenada"],
+      ["GE","GEO","268","格魯吉亞","Georgia"],
+      ["GF","GUF","254","法屬圭亞那","French Guiana"],
+      ["GG","GGY","831","根西","Guernsey"],
+      ["GH","GHA","288","加納","Ghana"],
+      ["GI","GIB","292","直布羅陀","Gibraltar"],
+      ["GL","GRL","304","格陵蘭","Greenland"],
+      ["GM","GMB","270","岡比亞","Gambia"],
+      ["GN","GIN","324","幾內亞","Guinea"],
+      ["GP","GLP","312","瓜德羅普","Guadeloupe"],
+      ["GQ","GNQ","226","赤道幾內亞","Equatorial Guinea"],
+      ["GR","GRC","300","希臘","Greece"],
+      ["GS","SGS","239","南喬治亞和南桑威奇群島","South Georgia and the South Sandwich Islands"],
+      ["GT","GTM","320","危地馬拉","Guatemala"],
+      ["GU","GUM","316","關島","Guam"],
+      ["GW","GNB","624","幾內亞比紹","Guinea-Bissau"],
+      ["GY","GUY","328","圭亞那","Guyana"],
+      ["HK","HKG","344","中國香港","Hong Kong"],
+      ["HM","HMD","334","赫德島和麥克唐納群島","Heard Island and McDonald Islands"],
+      ["HN","HND","340","洪都拉斯","Honduras"],
+      ["HR","HRV","191","克羅地亞","Croatia"],
+      ["HT","HTI","332","海地","Haiti"],
+      ["HU","HUN","348","匈牙利","Hungary"],
+      ["ID","IDN","360","印度尼西亞","Indonesia"],
+      ["IE","IRL","372","愛爾蘭","Ireland"],
+      ["IL","ISR","376","以色列","Israel"],
+      ["IM","IMN","833","馬恩島","Isle of Man"],
+      ["IN","IND","356","印度","India"],
+      ["IO","IOT","086","英屬印度洋領地","British Indian Ocean Territory"],
+      ["IQ","IRQ","368","伊拉克","Iraq"],
+      ["IR","IRN","364","伊朗","Iran"],
+      ["IS","ISL","352","冰島","Iceland"],
+      ["IT","ITA","380","意大利","Italy"],
+      ["JE","JEY","832","澤西","Jersey"],
+      ["JM","JAM","388","牙買加","Jamaica"],
+      ["JO","JOR","400","約旦","Jordan"],
+      ["JP","JPN","392","日本","Japan"],
+      ["KE","KEN","404","肯尼亞","Kenya"],
+      ["KG","KGZ","417","吉爾吉斯斯坦","Kyrgyzstan"],
+      ["KH","KHM","116","柬埔寨","Cambodia"],
+      ["KI","KIR","296","基里巴斯","Kiribati"],
+      ["KM","COM","174","科摩羅","Comoros"],
+      ["KN","KNA","659","聖基茨和尼維斯","Saint Kitts and Nevis"],
+      ["KP","PRK","408","朝鮮","Korea, Democratic People's Republic of"],
+      ["KR","KOR","410","韓國","Korea, Republic of"],
+      ["KW","KWT","414","科威特","Kuwait"],
+      ["KY","CYM","136","開曼群島","Cayman Islands"],
+      ["KZ","KAZ","398","哈薩克斯坦","Kazakhstan"],
+      ["LA","LAO","418","老撾","Lao People's Democratic Republic"],
+      ["LB","LBN","422","黎巴嫩","Lebanon"],
+      ["LC","LCA","662","聖盧西亞","Saint Lucia"],
+      ["LI","LIE","438","列支敦士登","Liechtenstein"],
+      ["LK","LKA","144","斯里蘭卡","Sri Lanka"],
+      ["LR","LBR","430","利比里亞","Liberia"],
+      ["LS","LSO","426","萊索托","Lesotho"],
+      ["LT","LTU","440","立陶宛","Lithuania"],
+      ["LU","LUX","442","盧森堡","Luxembourg"],
+      ["LV","LVA","428","拉脫維亞","Latvia"],
+      ["LY","LBY","434","利比亞","Libya"],
+      ["MA","MAR","504","摩洛哥","Morocco"],
+      ["MC","MCO","492","摩納哥","Monaco"],
+      ["MD","MDA","498","摩爾多瓦","Moldova"],
+      ["ME","MNE","499","黑山","Montenegro"],
+      ["MF","MAF","663","法屬聖馬丁","Saint Martin (French part)"],
+      ["MG","MDG","450","馬達加斯加","Madagascar"],
+      ["MH","MHL","584","馬紹爾群島","Marshall Islands"],
+      ["MK","MKD","807","北馬其頓","North Macedonia"],
+      ["ML","MLI","466","馬里","Mali"],
+      ["MM","MMR","104","緬甸","Myanmar"],
+      ["MN","MNG","496","蒙古","Mongolia"],
+      ["MO","MAC","446","中國澳門","Macao"],
+      ["MP","MNP","580","北馬里亞納群島","Northern Mariana Islands"],
+      ["MQ","MTQ","474","馬提尼克","Martinique"],
+      ["MR","MRT","478","毛里塔尼亞","Mauritania"],
+      ["MS","MSR","500","蒙特塞拉特","Montserrat"],
+      ["MT","MLT","470","馬耳他","Malta"],
+      ["MU","MUS","480","毛里求斯","Mauritius"],
+      ["MV","MDV","462","馬爾代夫","Maldives"],
+      ["MW","MWI","454","馬拉維","Malawi"],
+      ["MX","MEX","484","墨西哥","Mexico"],
+      ["MY","MYS","458","馬來西亞","Malaysia"],
+      ["MZ","MOZ","508","莫桑比克","Mozambique"],
+      ["NA","NAM","516","納米比亞","Namibia"],
+      ["NC","NCL","540","新喀里多尼亞","New Caledonia"],
+      ["NE","NER","562","尼日爾","Niger"],
+      ["NF","NFK","574","諾福克島","Norfolk Island"],
+      ["NG","NGA","566","尼日利亞","Nigeria"],
+      ["NI","NIC","558","尼加拉瓜","Nicaragua"],
+      ["NL","NLD","528","荷蘭","Netherlands"],
+      ["NO","NOR","578","挪威","Norway"],
+      ["NP","NPL","524","尼泊爾","Nepal"],
+      ["NR","NRU","520","瑙魯","Nauru"],
+      ["NU","NIU","570","紐埃","Niue"],
+      ["NZ","NZL","554","新西蘭","New Zealand"],
+      ["OM","OMN","512","阿曼","Oman"],
+      ["PA","PAN","591","巴拿馬","Panama"],
+      ["PE","PER","604","秘魯","Peru"],
+      ["PF","PYF","258","法屬波利尼西亞","French Polynesia"],
+      ["PG","PNG","598","巴布亞新幾內亞","Papua New Guinea"],
+      ["PH","PHL","608","菲律賓","Philippines"],
+      ["PK","PAK","586","巴基斯坦","Pakistan"],
+      ["PL","POL","616","波蘭","Poland"],
+      ["PM","SPM","666","聖皮埃爾和密克隆","Saint Pierre and Miquelon"],
+      ["PN","PCN","612","皮特凱恩群島","Pitcairn"],
+      ["PR","PRI","630","波多黎各","Puerto Rico"],
+      ["PS","PSE","275","巴勒斯坦","Palestine, State of"],
+      ["PT","PRT","620","葡萄牙","Portugal"],
+      ["PW","PLW","585","帕勞","Palau"],
+      ["PY","PRY","600","巴拉圭","Paraguay"],
+      ["QA","QAT","634","卡塔爾","Qatar"],
+      ["RE","REU","638","留尼汪","Réunion"],
+      ["RO","ROU","642","羅馬尼亞","Romania"],
+      ["RS","SRB","688","塞爾維亞","Serbia"],
+      ["RU","RUS","643","俄羅斯","Russian Federation"],
+      ["RW","RWA","646","盧旺達","Rwanda"],
+      ["SA","SAU","682","沙特阿拉伯","Saudi Arabia"],
+      ["SB","SLB","090","所羅門群島","Solomon Islands"],
+      ["SC","SYC","690","塞舌爾","Seychelles"],
+      ["SD","SDN","729","蘇丹","Sudan"],
+      ["SE","SWE","752","瑞典","Sweden"],
+      ["SG","SGP","702","新加坡","Singapore"],
+      ["SH","SHN","654","聖赫勒拿、阿森松和特里斯坦-達庫尼亞","Saint Helena, Ascension and Tristan da Cunha"],
+      ["SI","SVN","705","斯洛文尼亞","Slovenia"],
+      ["SJ","SJM","744","斯瓦爾巴和揚馬延","Svalbard and Jan Mayen"],
+      ["SK","SVK","703","斯洛伐克","Slovakia"],
+      ["SL","SLE","694","塞拉利昂","Sierra Leone"],
+      ["SM","SMR","674","聖馬力諾","San Marino"],
+      ["SN","SEN","686","塞內加爾","Senegal"],
+      ["SO","SOM","706","索馬里","Somalia"],
+      ["SR","SUR","740","蘇里南","Suriname"],
+      ["SS","SSD","728","南蘇丹","South Sudan"],
+      ["ST","STP","678","聖多美和普林西比","Sao Tome and Principe"],
+      ["SV","SLV","222","薩爾瓦多","El Salvador"],
+      ["SX","SXM","534","荷屬聖馬丁","Sint Maarten (Dutch part)"],
+      ["SY","SYR","760","敘利亞","Syrian Arab Republic"],
+      ["SZ","SWZ","748","斯威士蘭","Eswatini"],
+      ["TC","TCA","796","特克斯和凱科斯群島","Turks and Caicos Islands"],
+      ["TD","TCD","148","乍得","Chad"],
+      ["TF","ATF","260","法屬南部領地","French Southern Territories"],
+      ["TG","TGO","768","多哥","Togo"],
+      ["TH","THA","764","泰國","Thailand"],
+      ["TJ","TJK","762","塔吉克斯坦","Tajikistan"],
+      ["TK","TKL","772","托克勞","Tokelau"],
+      ["TL","TLS","626","東帝汶","Timor-Leste"],
+      ["TM","TKM","795","土庫曼斯坦","Turkmenistan"],
+      ["TN","TUN","788","突尼斯","Tunisia"],
+      ["TO","TON","776","湯加","Tonga"],
+      ["TR","TUR","792","土耳其","Türkiye"],
+      ["TT","TTO","780","特立尼達和多巴哥","Trinidad and Tobago"],
+      ["TV","TUV","798","圖瓦盧","Tuvalu"],
+      ["TW","TWN","158","中國台灣","Taiwan, Province of China"],
+      ["TZ","TZA","834","坦桑尼亞","Tanzania"],
+      ["UA","UKR","804","烏克蘭","Ukraine"],
+      ["UG","UGA","800","烏干達","Uganda"],
+      ["UM","UMI","581","美國本土外小島嶼","United States Minor Outlying Islands"],
+      ["US","USA","840","美國","United States of America"],
+      ["UY","URY","858","烏拉圭","Uruguay"],
+      ["UZ","UZB","860","烏茲別克斯坦","Uzbekistan"],
+      ["VA","VAT","336","梵蒂岡","Holy See"],
+      ["VC","VCT","670","聖文森特和格林納丁斯","Saint Vincent and the Grenadines"],
+      ["VE","VEN","862","委內瑞拉","Venezuela"],
+      ["VG","VGB","092","英屬維爾京群島","Virgin Islands (British)"],
+      ["VI","VIR","850","美屬維爾京群島","Virgin Islands (U.S.)"],
+      ["VN","VNM","704","越南","Viet Nam"],
+      ["VU","VUT","548","瓦努阿圖","Vanuatu"],
+      ["WF","WLF","876","瓦利斯和富圖納","Wallis and Futuna"],
+      ["WS","WSM","882","薩摩亞","Samoa"],
+      ["YE","YEM","887","也門","Yemen"],
+      ["YT","MYT","175","馬約特","Mayotte"],
+      ["ZA","ZAF","710","南非","South Africa"],
+      ["ZM","ZMB","894","贊比亞","Zambia"],
+      ["ZW","ZWE","716","津巴布韋","Zimbabwe"]
+    ];
+
+    const tbody = document.getElementById("tbody");
+    const qInput = document.getElementById("q");
+    const stats = document.getElementById("stats");
+    const toast = document.getElementById("toast");
+    const table = document.getElementById("isoTable");
+
+    let showNum = false;
+    let showEn = true;
+    let toastTimer = null;
+
+    function applyColState() {
+      table.classList.toggle("hide-num", !showNum);
+      table.classList.toggle("hide-en", !showEn);
+    }
+
+    function showToast(text) {
+      toast.textContent = "已複製：" + text;
+      toast.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove("show"), 1500);
+    }
+
+    function copyText(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).catch(() => fallbackCopy(text));
+      } else {
+        fallbackCopy(text);
+      }
+      showToast(text);
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+    }
+
+    function render() {
+      const kw = qInput.value.trim().toLowerCase();
+      const filtered = kw
+        ? DATA.filter(r => r.some(cell => cell.toLowerCase().includes(kw)))
+        : DATA;
+
+      stats.textContent = `顯示 ${filtered.length} / ${DATA.length} 筆 · 點擊代碼或名稱即可複製`;
+
+      const frag = document.createDocumentFragment();
+      for (const [c2, c3, num, cn, en] of filtered) {
+        const tr = document.createElement("tr");
+
+        const td2 = document.createElement("td");
+        td2.className = "code-2";
+        td2.textContent = c2;
+        td2.title = "複製二位碼";
+        td2.onclick = () => copyText(c2);
+
+        const td3 = document.createElement("td");
+        td3.className = "code-mono";
+        td3.textContent = c3;
+        td3.title = "複製三位碼";
+        td3.onclick = () => copyText(c3);
+
+        const tdNum = document.createElement("td");
+        tdNum.className = "code-mono col-num";
+        tdNum.textContent = num;
+        tdNum.title = "複製數字碼";
+        tdNum.onclick = () => copyText(num);
+
+        const tdCn = document.createElement("td");
+        tdCn.className = "cn-name";
+        tdCn.textContent = cn;
+        tdCn.title = "複製中文名稱";
+        tdCn.onclick = () => copyText(cn);
+
+        const tdEn = document.createElement("td");
+        tdEn.className = "col-en";
+        tdEn.textContent = en;
+
+        const tdAct = document.createElement("td");
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "copy-row-btn";
+        btn.textContent = "複製組";
+        btn.title = "複製「中文名 二位碼」";
+        btn.onclick = () => copyText(`${cn} ${c2}`);
+        tdAct.appendChild(btn);
+
+        tr.append(td2, td3, tdNum, tdCn, tdEn, tdAct);
+        frag.appendChild(tr);
+      }
+      tbody.replaceChildren(frag);
+    }
+
+    qInput.addEventListener("input", render);
+    document.getElementById("clearBtn").addEventListener("click", () => {
+      qInput.value = "";
+      qInput.focus();
+      render();
+    });
+
+    const btnNum = document.getElementById("toggleNum");
+    btnNum.addEventListener("click", () => {
+      showNum = !showNum;
+      btnNum.classList.toggle("active", showNum);
+      applyColState();
+    });
+
+    const btnEn = document.getElementById("toggleEn");
+    btnEn.addEventListener("click", () => {
+      showEn = !showEn;
+      btnEn.classList.toggle("active", showEn);
+      applyColState();
+    });
+
+    applyColState();
+    render();
+  </script>
+</body>
+</html>

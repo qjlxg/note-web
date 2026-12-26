@@ -303,7 +303,7 @@
 <main class="container">
     <section class="filter-bar">
         <div class="filter-group">
-            <button id="fltAll" class="active-filter" onclick="setCategory('all')">全部工具 (5)</button>
+            <button id="fltAll" class="active-filter" onclick="setCategory('all')">全部工具 (6)</button>
             <button id="fltFav" onclick="setCategory('fav')">⭐ 已收藏</button>
             <button id="fltText" onclick="setCategory('text')">文本/数据</button>
             <button id="fltNet" onclick="setCategory('net')">网络/换算</button>
@@ -372,6 +372,15 @@
             category: 'text',
             desc: '支持双栏粘贴与本地文件拖入对比，提供并排/统一视图、行内字符级高亮、忽略空白/空行/大小写、JSON 排序对比、差异跳转与导出 .patch。',
             tags: ['文本对比', '并排/统一', '行内高亮', 'JSON排序']
+        },
+        {
+            id: 'bin_match_tool',
+            icon: '📦',
+            name: '库位匹配回填',
+            file: 'bin_match_tool.html',
+            category: 'text',
+            desc: '按物料编码将库存表中的仓库位置批量匹配回填到其它 CSV/Excel 表格，支持按仓库与库存状态过滤、多库位合并、未匹配排查及导出 UTF-8 CSV。',
+            tags: ['库存匹配', '库位回填', 'CSV', '批量导出']
         }
     ];
 

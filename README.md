@@ -1,6 +1,3 @@
-###  `README.md`
-
-```markdown
 # Note-Web 公开网页壳与纯前端小工具集
 
 本仓库（`qjlxg/note-web`）托管纯前端单页网页与轻量实用工具，通过 **GitHub Pages** 直接访问，不依赖后端服务器，也不在公开代码中存放个人凭证或私有数据。
@@ -82,7 +79,7 @@
 - **核心功能**：
   - **双表导入与自动认列**：支持 CSV/TSV 拖入或直接粘贴，自动识别 `物料编码`、`仓库位置`、`仓库名称`、`库存状态` 等列。
   - **过滤与多库位合并**：支持按仓库名称、库存状态过滤，跳过空库位，并可选合并去重、带仓库合并或只取第一条。
-  - **排查与导出**：支持预览仅看未匹配行、一键复制 TSV 粘贴到 WPS/Excel，以及导出带 UTF-8 BOM 的新 CSV。
+  - **排查与导出**：支持预览仅看未匹配行、一键复制 TSV 粘贴到 WPS/Excel，以及导出带 UTF-8 BOM 的新 CSV（过滤默认留空不限，并支持保存偏好与填入表头模板）[cite: 7]。
 
 ---
 
@@ -90,15 +87,15 @@
 
 ```text
 note-web/
-├── README.md          # 仓库与工具说明
-├── index.html         # 网页主入口
-├── index_tools.html   # 工具箱总导航
-├── text_tool.html     # 文本处理小工具
-├── net_tool.html      # 网络与换算工具箱
-├── url_tool.html      # 网址工具集
-├── time_tool.html     # 时间工具集
-├── diff_tool.html     # 文件内容差异对比
-├── bin_match_tool.html# 库位匹配回填工具
-├── unit_tool.html     # 单位与汇率换算
-├── kin_tool.html      # 亲戚称呼计算器与速查
-└── iso.html           # ISO 3166-1 国家与地区代码查询
+├── README.md           # 仓库与工具说明
+├── index.html          # 网页主入口
+├── index_tools.html    # 工具箱总导航
+├── text_tool.html      # 文本处理小工具
+├── net_tool.html       # 网络与换算工具箱
+├── url_tool.html       # 网址工具集
+├── time_tool.html      # 时间工具集
+├── diff_tool.html      # 文件内容差异对比
+├── bin_match_tool.html # 库位匹配回填工具
+├── unit_tool.html      # 单位与汇率换算
+├── kin_tool.html       # 亲戚称呼计算器与速查
+└── iso.html            # ISO 3166-1 国家与地区代码查询

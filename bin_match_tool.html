@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>库位匹配回填工具 - Note-Web</title>
+  <style>
+    :root {
+      --bg: #f4f5f7;
+      --panel: #ffffff;
+      --sub: #fafbfc;
+      --hover: #f0f3f6;
+      --text: #1f2328;
+      --muted: #656d76;
+      --border: #d0d7de;
+      --border-soft: #e6ebf0;
+      --primary: #0969da;
+      --primary-hover: #0550ae;
+      --ok-bg: #e6ffec;
+      --ok-text: #116329;
+      --warn-bg: #fff8c5;
+      --warn-text: #7d4e00;
+      --miss-bg: #ffebe9;
+      --miss-text: #82071e;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Microsoft YaHei", monospace;
+    }
+    body.dark {
+      --bg: #0d1117;
+      --panel: #161b22;
+      --sub: #0d1117;
+      --hover: #21262d;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --border: #30363d;
+      --border-soft: #21262d;
+      --primary: #2f81f7;
+      --primary-hover: #58a6ff;
+      --ok-bg: rgba(46, 160, 67, 0.18);
+      --ok-text: #7ee787;
+      --warn-bg: rgba(187, 128, 9, 0.22);
+      --warn-text: #f2cc60;
+      --miss-bg: rgba(248, 81, 73, 0.18);
+      --miss-text: #ffa198;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding-bottom: 24px;
+    }
+    header {
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .brand h1 { font-size: 17px; font-weight: 700; }
+    a.back-link { color: var(--primary); text-decoration: none; font-size: 13px; }
+    a.back-link:hover { text-decoration: underline; }
+    .container { max-width: 1360px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .box-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+    .box-title { font-size: 14px; font-weight: 700; }
+    .file-meta { font-size: 12px; color: var(--muted); }
+    textarea {
+      width: 100%;
+      height: 165px;
+      resize: vertical;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      background: var(--sub);
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.45;
+      outline: none;
+    }
+    textarea:focus { border-color: var(--primary); }
+    textarea.dragover { border: 2px dashed var(--primary); background: var(--ok-bg); }
+    .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .cfg-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+    select, input[type="text"] {
+      padding: 6px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--sub);
+      color: var(--text);
+      font-size: 13px;
+      outline: none;
+    }
+    select:focus, input[type="text"]:focus { border-color: var(--primary); }
+    button {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--hover);
+      color: var(--text);
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    button:hover { border-color: var(--primary); }
+    button.primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+      font-weight: 600;
+    }
+    button.primary:hover { background: var(--primary-hover); }
+    label.chk {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12.5px;
+      cursor: pointer;
+      user-select: none;
+      padding: 4px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--sub);
+    }
+    .stats {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-soft);
+    }
+    .badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .b-all { border: 1px solid var(--border); color: var(--muted); }
+    .b-ok { background: var(--ok-bg); color: var(--ok-text); }
+    .b-multi { background: var(--warn-bg); color: var(--warn-text); }
+    .b-miss { background: var(--miss-bg); color: var(--miss-text); }
+    .table-wrap {
+      overflow: auto;
+      max-height: 520px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--panel);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+      white-space: nowrap;
+    }
+    th, td {
+      padding: 6px 10px;
+      border-bottom: 1px solid var(--border-soft);
+      border-right: 1px solid var(--border-soft);
+      text-align: left;
+    }
+    th {
+      position: sticky;
+      top: 0;
+      background: var(--hover);
+      font-weight: 600;
+      z-index: 1;
+    }
+    tr.status-miss td { background: var(--miss-bg); }
+    tr.status-multi td { background: var(--warn-bg); }
+    td.col-bin { font-family: var(--mono); font-weight: 600; color: var(--ok-text); }
+    tr.status-miss td.col-bin { color: var(--miss-text); }
+    .empty-tip { text-align: center; color: var(--muted); padding: 36px 16px; font-size: 13px; }
+    .hint { font-size: 12px; color: var(--muted); margin-top: 6px; }
+    @media (max-width: 860px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <a class="back-link" href="./index_tools.html">← 返回工具箱</a>
+      <h1>📦 库位匹配回填工具</h1>
+    </div>
+    <div class="row">
+      <button id="btnSample">加载示例</button>
+      <button id="btnClear">清空全部</button>
+      <button id="btnTheme">🌙 夜间</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="panel">
+      <div class="grid-2">
+        <div>
+          <div class="box-head">
+            <div>
+              <span class="box-title">1. 库存表（提供库位）</span>
+              <span class="file-meta" id="metaInv"></span>
+            </div>
+            <div class="row">
+              <input type="file" id="fileInv" accept=".csv,.tsv,.txt" hidden />
+              <button onclick="document.getElementById('fileInv').click()">选择 CSV</button>
+            </div>
+          </div>
+          <textarea id="txtInv" placeholder="拖入「即时库存.csv」，或直接从 WPS/Excel 复制带表头的数据粘贴到这里..."></textarea>
+        </div>
+        <div>
+          <div class="box-head">
+            <div>
+              <span class="box-title">2. 目标表（缺库位）</span>
+              <span class="file-meta" id="metaTgt"></span>
+            </div>
+            <div class="row">
+              <input type="file" id="fileTgt" accept=".csv,.tsv,.txt" hidden />
+              <button onclick="document.getElementById('fileTgt').click()">选择 CSV</button>
+            </div>
+          </div>
+          <textarea id="txtTgt" placeholder="拖入缺库位的收料单/领料单/其它 CSV，或直接从 WPS/Excel 复制粘贴..."></textarea>
+        </div>
+      </div>
+
+      <div class="cfg-grid">
+        <div class="field">
+          库存表 - 物料编码列
+          <select id="invKeyCol"></select>
+        </div>
+        <div class="field">
+          库存表 - 库位列
+          <select id="invBinCol"></select>
+        </div>
+        <div class="field">
+          库存表 - 仓库名称列（可选过滤）
+          <select id="invWhCol"></select>
+        </div>
+        <div class="field">
+          库存表 - 库存状态列（可选过滤）
+          <select id="invStatusCol"></select>
+        </div>
+        <div class="field">
+          目标表 - 物料编码列
+          <select id="tgtKeyCol"></select>
+        </div>
+        <div class="field">
+          只匹配仓库（关键词，逗号分隔）
+          <input type="text" id="filterWh" placeholder="如：原材料仓（留空不限）" />
+        </div>
+        <div class="field">
+          只匹配状态（留空不限）
+          <input type="text" id="filterStatus" value="可用" placeholder="如：可用（留空不限）" />
+        </div>
+        <div class="field">
+          多库位处理方式
+          <select id="multiMode">
+            <option value="join">合并去重（用 / 分隔）</option>
+            <option value="withWh">带仓库合并（仓:库位）</option>
+            <option value="first">只取第一条有效记录</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="row" style="margin-top: 12px;">
+        <button class="primary" id="btnMatch">开始匹配库位</button>
+        <label class="chk"><input type="checkbox" id="optIgnoreCase" checked /> 忽略大小写</label>
+        <label class="chk"><input type="checkbox" id="optSkipEmptyBin" checked /> 跳过空库位行</label>
+        <label class="chk"><input type="checkbox" id="optAddWh" /> 同时带出仓库名称列</label>
+        <label class="chk"><input type="checkbox" id="optOnlyMiss" /> 预览仅看未匹配</label>
+        <label class="chk">未找到填：<input type="text" id="missFallback" value="" placeholder="留空或填 未找到" style="width:90px;padding:2px 6px;font-size:12px;" /></label>
+      </div>
+
+      <div class="stats">
+        <div class="row" id="statsWrap">
+          <span class="file-meta">导入或粘贴两张表后，点击「开始匹配库位」</span>
+        </div>
+        <div class="row">
+          <button id="btnCopyTsv">复制表格（可直贴 Excel/WPS）</button>
+          <button id="btnExportCsv">导出新 CSV（UTF-8）</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="table-wrap" id="resultWrap">
+      <div class="empty-tip">暂无匹配结果</div>
+    </section>
+  </main>
+
+  <script>
+    const THEME_KEY = 'gh_tools_hub_theme_v1';
+    const txtInv = document.getElementById('txtInv');
+    const txtTgt = document.getElementById('txtTgt');
+    const metaInv = document.getElementById('metaInv');
+    const metaTgt = document.getElementById('metaTgt');
+    const resultWrap = document.getElementById('resultWrap');
+    const statsWrap = document.getElementById('statsWrap');
+
+    let invData = { headers: [], rows: [] };
+    let tgtData = { headers: [], rows: [] };
+    let lastOut = { headers: [], rows: [], statuses: [] };
+
+    // 主题
+    if (localStorage.getItem(THEME_KEY) === 'dark') {
+      document.body.classList.add('dark');
+      document.getElementById('btnTheme').textContent = '☀️ 日间';
+    }
+    document.getElementById('btnTheme').addEventListener('click', () => {
+      const dark = document.body.classList.toggle('dark');
+      localStorage.setItem(THEME_KEY, dark ? 'dark' : 'light');
+      document.getElementById('btnTheme').textContent = dark ? '☀️ 日间' : '🌙 夜间';
+    });
+
+    // 解析 CSV / TSV（兼容引号、逗号、制表符、UTF-8 BOM）
+    function detectDelimiter(text) {
+      const firstLine = text.split(/\r?\n/).find(l => l.trim() !== '') || '';
+      const tabs = (firstLine.match(/\t/g) || []).length;
+      const commas = (firstLine.match(/,/g) || []).length;
+      return tabs >= commas && tabs > 0 ? '\t' : ',';
+    }
+
+    function parseDelimited(rawText) {
+      const text = (rawText || '').replace(/^\uFEFF/, '');
+      if (!text.trim()) return { headers: [], rows: [] };
+      const delim = detectDelimiter(text);
+      const rows = [];
+      let row = [];
+      let cell = '';
+      let inQuotes = false;
+
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        const next = text[i + 1];
+        if (inQuotes) {
+          if (ch === '"' && next === '"') {
+            cell += '"';
+            i++;
+          } else if (ch === '"') {
+            inQuotes = false;
+          } else {
+            cell += ch;
+          }
+        } else {
+          if (ch === '"') {
+            inQuotes = true;
+          } else if (ch === delim) {
+            row.push(cell);
+            cell = '';
+          } else if (ch === '\r' && next === '\n') {
+            row.push(cell);
+            rows.push(row);
+            row = [];
+            cell = '';
+            i++;
+          } else if (ch === '\n' || ch === '\r') {
+            row.push(cell);
+            rows.push(row);
+            row = [];
+            cell = '';
+          } else {
+            cell += ch;
+          }
+        }
+      }
+      if (cell.length > 0 || row.length > 0) {
+        row.push(cell);
+        rows.push(row);
+      }
+
+      const nonEmpty = rows.filter(r => r.some(c => String(c).trim() !== ''));
+      if (!nonEmpty.length) return { headers: [], rows: [] };
+      const headers = nonEmpty[0].map(h => String(h).trim());
+      const body = nonEmpty.slice(1).map(r => {
+        const obj = [];
+        for (let c = 0; c < headers.length; c++) obj.push(r[c] !== undefined ? String(r[c]).trim() : '');
+        return obj;
+      });
+      return { headers, rows: body };
+    }
+
+    function fillSelect(selEl, headers, patterns, allowNone = false) {
+      selEl.innerHTML = '';
+      if (allowNone) {
+        const opt = document.createElement('option');
+        opt.value = '-1';
+        opt.textContent = '（不使用）';
+        selEl.appendChild(opt);
+      }
+      let picked = allowNone ? -1 : 0;
+      headers.forEach((h, idx) => {
+        const opt = document.createElement('option');
+        opt.value = String(idx);
+        opt.textContent = h || `列${idx + 1}`;
+        selEl.appendChild(opt);
+      });
+      for (const p of patterns) {
+        const idx = headers.findIndex(h => p.test(h));
+        if (idx >= 0) { picked = idx; break; }
+      }
+      selEl.value = String(picked);
+    }
+
+    function refreshInvSchema() {
+      invData = parseDelimited(txtInv.value);
+      metaInv.textContent = invData.headers.length ? `（${invData.rows.length} 行，${invData.headers.length} 列）` : '';
+      fillSelect(document.getElementById('invKeyCol'), invData.headers, [/物料编码/, /编码|料号|物料代码|code|item/i]);
+      fillSelect(document.getElementById('invBinCol'), invData.headers, [/仓库位置/, /库位|仓位|bin|location/i]);
+      fillSelect(document.getElementById('invWhCol'), invData.headers, [/仓库名称/, /仓库|warehouse/i], true);
+      fillSelect(document.getElementById('invStatusCol'), invData.headers, [/库存状态/, /状态|status/i], true);
+    }
+
+    function refreshTgtSchema() {
+      tgtData = parseDelimited(txtTgt.value);
+      metaTgt.textContent = tgtData.headers.length ? `（${tgtData.rows.length} 行，${tgtData.headers.length} 列）` : '';
+      fillSelect(document.getElementById('tgtKeyCol'), tgtData.headers, [/物料编码/, /编码|料号|物料代码|code|item/i]);
+    }
+
+    function bindFileDrop(textarea, fileInput, onLoaded) {
+      fileInput.addEventListener('change', (e) => {
+        const f = e.target.files[0];
+        if (!f) return;
+        readTextFile(f, textarea, onLoaded);
+        fileInput.value = '';
+      });
+      textarea.addEventListener('dragover', (e) => { e.preventDefault(); textarea.classList.add('dragover'); });
+      textarea.addEventListener('dragleave', () => textarea.classList.remove('dragover'));
+      textarea.addEventListener('drop', (e) => {
+        e.preventDefault();
+        textarea.classList.remove('dragover');
+        const f = e.dataTransfer.files[0];
+        if (f) readTextFile(f, textarea, onLoaded);
+      });
+      textarea.addEventListener('input', onLoaded);
+    }
+
+    function readTextFile(file, textarea, cb) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        textarea.value = String(reader.result || '');
+        cb();
+      };
+      reader.readAsText(file, 'utf-8');
+    }
+
+    bindFileDrop(txtInv, document.getElementById('fileInv'), refreshInvSchema);
+    bindFileDrop(txtTgt, document.getElementById('fileTgt'), refreshTgtSchema);
+
+    function normKey(s) {
+      const v = String(s || '').trim();
+      return document.getElementById('optIgnoreCase').checked ? v.toLowerCase() : v;
+    }
+
+    function runMatch() {
+      refreshInvSchema();
+      refreshTgtSchema();
+      if (!invData.headers.length || !tgtData.headers.length) {
+        alert('请先导入或粘贴「库存表」和「目标表」');
+        return;
+      }
+
+      const invKeyCol = Number(document.getElementById('invKeyCol').value);
+      const invBinCol = Number(document.getElementById('invBinCol').value);
+      const invWhCol = Number(document.getElementById('invWhCol').value);
+      const invStatusCol = Number(document.getElementById('invStatusCol').value);
+      const tgtKeyCol = Number(document.getElementById('tgtKeyCol').value);
+
+      const whFilters = document.getElementById('filterWh').value
+        .split(/[,，]/).map(s => s.trim()).filter(Boolean);
+      const statusFilter = document.getElementById('filterStatus').value.trim();
+      const skipEmptyBin = document.getElementById('optSkipEmptyBin').checked;
+      const multiMode = document.getElementById('multiMode').value;
+      const addWh = document.getElementById('optAddWh').checked;
+      const fallback = document.getElementById('missFallback').value;
+
+      // 建立索引 Map: key -> [{bin, wh}]
+      const idxMap = new Map();
+      for (const r of invData.rows) {
+        const key = normKey(r[invKeyCol]);
+        if (!key) continue;
+        const bin = (r[invBinCol] || '').trim();
+        if (skipEmptyBin && !bin) continue;
+        const wh = invWhCol >= 0 ? (r[invWhCol] || '').trim() : '';
+        const st = invStatusCol >= 0 ? (r[invStatusCol] || '').trim() : '';
+
+        if (whFilters.length && !whFilters.some(f => wh.includes(f))) continue;
+        if (statusFilter && st !== statusFilter) continue;
+
+        if (!idxMap.has(key)) idxMap.set(key, []);
+        idxMap.get(key).push({ bin, wh });
+      }
+
+      const outHeaders = [...tgtData.headers, '匹配库位'];
+      if (addWh) outHeaders.push('匹配仓库');
+      const outRows = [];
+      const statuses = [];
+      let okCount = 0, multiCount = 0, missCount = 0;
+
+      for (const r of tgtData.rows) {
+        const key = normKey(r[tgtKeyCol]);
+        const hits = key ? (idxMap.get(key) || []) : [];
+        if (!hits.length) {
+          missCount++;
+          const newRow = [...r, fallback];
+          if (addWh) newRow.push('');
+          outRows.push(newRow);
+          statuses.push('miss');
+        } else {
+          const uniqBins = Array.from(new Set(hits.map(h => h.bin).filter(Boolean)));
+          const uniqWhs = Array.from(new Set(hits.map(h => h.wh).filter(Boolean)));
+          let binText = '';
+          if (multiMode === 'first') {
+            binText = hits[0].bin;
+          } else if (multiMode === 'withWh') {
+            binText = Array.from(new Set(hits.map(h => h.wh ? `${h.wh}:${h.bin}` : h.bin))).join(' / ');
+          } else {
+            binText = uniqBins.join(' / ');
+          }
+          const isMulti = uniqBins.length > 1;
+          if (isMulti) multiCount++;
+          okCount++;
+          const newRow = [...r, binText];
+          if (addWh) newRow.push(uniqWhs.join(' / '));
+          outRows.push(newRow);
+          statuses.push(isMulti ? 'multi' : 'ok');
+        }
+      }
+
+      lastOut = { headers: outHeaders, rows: outRows, statuses };
+      statsWrap.innerHTML = `
+        <span class="badge b-all">总计 ${outRows.length} 行</span>
+        <span class="badge b-ok">已匹配 ${okCount} 行</span>
+        <span class="badge b-multi">多库位 ${multiCount} 行</span>
+        <span class="badge b-miss">未匹配 ${missCount} 行</span>
+      `;
+      renderTable();
+    }
+
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function renderTable() {
+      if (!lastOut.headers.length) {
+        resultWrap.innerHTML = '<div class="empty-tip">暂无匹配结果</div>';
+        return;
+      }
+      const onlyMiss = document.getElementById('optOnlyMiss').checked;
+      const binIdx = tgtData.headers.length;
+      const maxPreview = 500;
+      let html = '<table><thead><tr>' + lastOut.headers.map(h => `<th>${esc(h)}</th>`).join('') + '</tr></thead><tbody>';
+      let shown = 0;
+      for (let i = 0; i < lastOut.rows.length; i++) {
+        const st = lastOut.statuses[i];
+        if (onlyMiss && st !== 'miss') continue;
+        if (shown >= maxPreview) break;
+        const rowCls = st === 'miss' ? 'status-miss' : (st === 'multi' ? 'status-multi' : '');
+        html += `<tr class="${rowCls}">` + lastOut.rows[i].map((c, idx) =>
+          `<td class="${idx === binIdx ? 'col-bin' : ''}">${esc(c)}</td>`
+        ).join('') + '</tr>';
+        shown++;
+      }
+      html += '</tbody></table>';
+      if (lastOut.rows.length > maxPreview && !onlyMiss) {
+        html += `<div class="hint" style="padding:8px 12px;">预览前 ${maxPreview} 行，导出/复制将包含全部 ${lastOut.rows.length} 行。</div>`;
+      }
+      resultWrap.innerHTML = html;
+    }
+
+    function csvCell(val) {
+      const s = String(val ?? '');
+      return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    }
+
+    document.getElementById('btnMatch').addEventListener('click', runMatch);
+    document.getElementById('optOnlyMiss').addEventListener('change', renderTable);
+
+    document.getElementById('btnExportCsv').addEventListener('click', () => {
+      if (!lastOut.headers.length) return alert('请先执行匹配');
+      const lines = [
+        lastOut.headers.map(csvCell).join(','),
+        ...lastOut.rows.map(r => r.map(csvCell).join(','))
+      ];
+      const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `匹配库位_${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.csv`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+
+    document.getElementById('btnCopyTsv').addEventListener('click', async () => {
+      if (!lastOut.headers.length) return alert('请先执行匹配');
+      const tsv = [
+        lastOut.headers.join('\t'),
+        ...lastOut.rows.map(r => r.map(c => String(c).replace(/[\t\r\n]/g, ' ')).join('\t'))
+      ].join('\n');
+      await navigator.clipboard.writeText(tsv);
+      alert('已复制全部结果，可直接粘贴到 WPS / Excel');
+    });
+
+    document.getElementById('btnClear').addEventListener('click', () => {
+      txtInv.value = ''; txtTgt.value = '';
+      metaInv.textContent = ''; metaTgt.textContent = '';
+      invData = { headers: [], rows: [] };
+      tgtData = { headers: [], rows: [] };
+      lastOut = { headers: [], rows: [], statuses: [] };
+      resultWrap.innerHTML = '<div class="empty-tip">暂无匹配结果</div>';
+      statsWrap.innerHTML = '<span class="file-meta">导入或粘贴两张表后，点击「开始匹配库位」</span>';
+      refreshInvSchema(); refreshTgtSchema();
+    });
+
+    document.getElementById('btnSample').addEventListener('click', () => {
+      txtInv.value = [
+        '物料编码,物料名称,仓库位置,仓库名称,库存状态,可用量(主单位)',
+        '36.001.7000176,连接线,C7-4-6,呆滞循环处理仓,可用,651',
+        'BZ.36.001.7000176,连接线,呆7,原材料仓,可用,10',
+        'FB.36.001.7000176,凤凰端子线【定制】,C第二个窗户下,原材料仓,可用,822',
+        'FB.36.001.7000176,凤凰端子线【定制】,C第二个窗户下,报废仓库（新）,不参与核算,5',
+        'FB.36.001.7000176,凤凰端子线【定制】,C第二个窗户下,不良品仓,可用,1'
+      ].join('\n');
+      txtTgt.value = [
+        '单据编号,物料编码,物料名称,数量',
+        'SL001,FB.36.001.7000176,凤凰端子线【定制】,200',
+        'SL002,BZ.36.001.7000176,连接线,5',
+        'SL003,XX.999.0000001,测试未录物料,10'
+      ].join('\n');
+      refreshInvSchema();
+      refreshTgtSchema();
+      document.getElementById('filterWh').value = '原材料仓';
+      document.getElementById('filterStatus').value = '可用';
+      runMatch();
+    });
+  </script>
+</body>
+</html>

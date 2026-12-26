@@ -13,7 +13,7 @@
 ### 0. 工具箱总导航（[index_tools.html](https://qjlxg.github.io/note-web/index_tools.html)）
 - **访问路径**：[https://qjlxg.github.io/note-web/index_tools.html](https://qjlxg.github.io/note-web/index_tools.html)
 - **核心功能**：
-  - **统一入口聚合**：整合 `text_tool.html`、`net_tool.html`、`url_tool.html`、`time_tool.html`、`diff_tool.html`、`bin_match_tool.html`、`unit_tool.html`、`kin_tool.html` 和 `iso.html` 等工具访问入口，支持切换新标签页或当前页打开。
+  - **统一入口聚合**：整合 `text_tool.html`、`net_tool.html`、`url_tool.html`、`time_tool.html`、`diff_tool.html`、`unit_tool.html`、`kin_tool.html` 和 `iso.html` 等工具访问入口，支持切换新标签页或当前页打开。
   - **检索与收藏**：支持按关键词实时搜索、按分类筛选，以及本地收藏常用小工具和切换日间/夜间模式。
 
 ### 1. 文本处理小工具（[text_tool.html](https://qjlxg.github.io/note-web/text_tool.html)）
@@ -74,28 +74,20 @@
   - **双视图与行内高亮**：支持并排对照视图与统一补丁视图，修改行支持字符级高亮与仅看差异折叠。
   - **规则过滤与导出**：支持忽略首尾空格、空行、大小写及 JSON 格式化排序后再比，提供增删/相似度统计、上一处/下一处跳转、复制 Diff 与导出 `.patch`。
 
-### 9. 库位匹配回填（[bin_match_tool.html](https://qjlxg.github.io/note-web/bin_match_tool.html)）
-- **访问路径**：[https://qjlxg.github.io/note-web/bin_match_tool.html](https://qjlxg.github.io/note-web/bin_match_tool.html)
-- **核心功能**：
-  - **双表导入与自动认列**：支持 CSV/TSV 拖入或直接粘贴，自动识别 `物料编码`、`仓库位置`、`仓库名称`、`库存状态` 等列。
-  - **过滤与多库位合并**：支持按仓库名称、库存状态过滤，跳过空库位，并可选合并去重、带仓库合并或只取第一条。
-  - **排查与导出**：支持预览仅看未匹配行、一键复制 TSV 粘贴到 WPS/Excel，以及导出带 UTF-8 BOM 的新 CSV（过滤默认留空不限，并支持保存偏好与填入表头模板）[cite: 7]。
-
 ---
 
 ## 仓库目录建议
 
 ```text
 note-web/
-├── README.md           # 仓库与工具说明
-├── index.html          # 网页主入口
-├── index_tools.html    # 工具箱总导航
-├── text_tool.html      # 文本处理小工具
-├── net_tool.html       # 网络与换算工具箱
-├── url_tool.html       # 网址工具集
-├── time_tool.html      # 时间工具集
-├── diff_tool.html      # 文件内容差异对比
-├── bin_match_tool.html # 库位匹配回填工具
-├── unit_tool.html      # 单位与汇率换算
-├── kin_tool.html       # 亲戚称呼计算器与速查
-└── iso.html            # ISO 3166-1 国家与地区代码查询
+├── README.md         # 仓库与工具说明
+├── index.html        # 网页主入口
+├── index_tools.html  # 工具箱总导航
+├── text_tool.html    # 文本处理小工具
+├── net_tool.html     # 网络与换算工具箱
+├── url_tool.html     # 网址工具集
+├── time_tool.html    # 时间工具集
+├── diff_tool.html    # 文件内容差异对比
+├── unit_tool.html    # 单位与汇率换算
+├── kin_tool.html     # 亲戚称呼计算器与速查
+└── iso.html          # ISO 3166-1 国家与地区代码查询

@@ -13,7 +13,7 @@
 ### 0. 工具箱总导航（[index_tools.html](https://qjlxg.github.io/note-web/index_tools.html)）
 - **访问路径**：[https://qjlxg.github.io/note-web/index_tools.html](https://qjlxg.github.io/note-web/index_tools.html)
 - **核心功能**：
-  - **统一入口聚合**：整合 `text_tool.html`、`net_tool.html`、`url_tool.html`、`time_tool.html`、`unit_tool.html`、`kin_tool.html` 和 `iso.html` 等工具访问入口，支持切换新标签页或当前页打开。
+  - **统一入口聚合**：整合 `text_tool.html`、`net_tool.html`、`url_tool.html`、`time_tool.html`、`diff_tool.html`、`unit_tool.html`、`kin_tool.html` 和 `iso.html` 等工具访问入口，支持切换新标签页或当前页打开。
   - **检索与收藏**：支持按关键词实时搜索、按分类筛选，以及本地收藏常用小工具和切换日间/夜间模式。
 
 ### 1. 文本处理小工具（[text_tool.html](https://qjlxg.github.io/note-web/text_tool.html)）
@@ -67,6 +67,13 @@
   - **实时检索筛选**：内置完整 249 笔 ISO 3166-1 国家/地区代码数据，支持按二位碼、三位碼、數字碼、中文名稱或英文名稱即時過濾。
   - **一键复制与列显示切换**：点击代碼或名稱即可複製，支援「複製組」快捷複製，並可隨時開關「數字碼」與「英文名」欄位顯示。
 
+### 8. 文件内容差异对比（[diff_tool.html](https://qjlxg.github.io/note-web/diff_tool.html)）
+- **访问路径**：[https://qjlxg.github.io/note-web/diff_tool.html](https://qjlxg.github.io/note-web/diff_tool.html)
+- **核心功能**：
+  - **双栏输入与文件拖入**：支持直接粘贴或拖入文本文件对比，可一键交换左右内容与清空。
+  - **双视图与行内高亮**：支持并排对照视图与统一补丁视图，修改行支持字符级高亮与仅看差异折叠。
+  - **规则过滤与导出**：支持忽略首尾空格、空行、大小写及 JSON 格式化排序后再比，提供增删/相似度统计、上一处/下一处跳转、复制 Diff 与导出 `.patch`。
+
 ---
 
 ## 仓库目录建议
@@ -80,6 +87,7 @@ note-web/
 ├── net_tool.html     # 网络与换算工具箱
 ├── url_tool.html     # 网址工具集
 ├── time_tool.html    # 时间工具集
+├── diff_tool.html    # 文件内容差异对比
 ├── unit_tool.html    # 单位与汇率换算
 ├── kin_tool.html     # 亲戚称呼计算器与速查
 └── iso.html          # ISO 3166-1 国家与地区代码查询

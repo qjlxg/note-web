@@ -211,7 +211,7 @@
       <h1>📦 库位匹配回填工具</h1>
     </div>
     <div class="row">
-      <button id="btnSample">加载示例</button>
+      <button id="btnTemplate">填入表头模板</button>
       <button id="btnClear">清空全部</button>
       <button id="btnTheme">🌙 夜间</button>
     </div>
@@ -231,7 +231,7 @@
               <button onclick="document.getElementById('fileInv').click()">选择 CSV</button>
             </div>
           </div>
-          <textarea id="txtInv" placeholder="拖入「即时库存.csv」，或直接从 WPS/Excel 复制带表头的数据粘贴到这里..."></textarea>
+          <textarea id="txtInv" placeholder="拖入「分库存/即时库存.csv」，或直接从 WPS/Excel 复制带表头的数据粘贴到这里..."></textarea>
         </div>
         <div>
           <div class="box-head">
@@ -271,11 +271,11 @@
         </div>
         <div class="field">
           只匹配仓库（关键词，逗号分隔）
-          <input type="text" id="filterWh" placeholder="如：原材料仓（留空不限）" />
+          <input type="text" id="filterWh" placeholder="留空不限；如：原材料仓" />
         </div>
         <div class="field">
           只匹配状态（留空不限）
-          <input type="text" id="filterStatus" value="可用" placeholder="如：可用（留空不限）" />
+          <input type="text" id="filterStatus" placeholder="留空不限；如：可用" />
         </div>
         <div class="field">
           多库位处理方式
@@ -314,6 +314,7 @@
 
   <script>
     const THEME_KEY = 'gh_tools_hub_theme_v1';
+    const CFG_KEY = 'bin_match_tool_cfg_v1';
     const txtInv = document.getElementById('txtInv');
     const txtTgt = document.getElementById('txtTgt');
     const metaInv = document.getElementById('metaInv');
@@ -325,7 +326,6 @@
     let tgtData = { headers: [], rows: [] };
     let lastOut = { headers: [], rows: [], statuses: [] };
 
-    // 主题
     if (localStorage.getItem(THEME_KEY) === 'dark') {
       document.body.classList.add('dark');
       document.getElementById('btnTheme').textContent = '☀️ 日间';
@@ -336,7 +336,33 @@
       document.getElementById('btnTheme').textContent = dark ? '☀️ 日间' : '🌙 夜间';
     });
 
-    // 解析 CSV / TSV（兼容引号、逗号、制表符、UTF-8 BOM）
+    function loadCfg() {
+      try {
+        const cfg = JSON.parse(localStorage.getItem(CFG_KEY) || '{}');
+        if (typeof cfg.filterWh === 'string') document.getElementById('filterWh').value = cfg.filterWh;
+        if (typeof cfg.filterStatus === 'string') document.getElementById('filterStatus').value = cfg.filterStatus;
+        if (typeof cfg.multiMode === 'string') document.getElementById('multiMode').value = cfg.multiMode;
+        if (typeof cfg.ignoreCase === 'boolean') document.getElementById('optIgnoreCase').checked = cfg.ignoreCase;
+        if (typeof cfg.skipEmptyBin === 'boolean') document.getElementById('optSkipEmptyBin').checked = cfg.skipEmptyBin;
+        if (typeof cfg.addWh === 'boolean') document.getElementById('optAddWh').checked = cfg.addWh;
+        if (typeof cfg.missFallback === 'string') document.getElementById('missFallback').value = cfg.missFallback;
+      } catch (_) {}
+    }
+
+    function saveCfg() {
+      try {
+        localStorage.setItem(CFG_KEY, JSON.stringify({
+          filterWh: document.getElementById('filterWh').value,
+          filterStatus: document.getElementById('filterStatus').value,
+          multiMode: document.getElementById('multiMode').value,
+          ignoreCase: document.getElementById('optIgnoreCase').checked,
+          skipEmptyBin: document.getElementById('optSkipEmptyBin').checked,
+          addWh: document.getElementById('optAddWh').checked,
+          missFallback: document.getElementById('missFallback').value
+        }));
+      } catch (_) {}
+    }
+
     function detectDelimiter(text) {
       const firstLine = text.split(/\r?\n/).find(l => l.trim() !== '') || '';
       const tabs = (firstLine.match(/\t/g) || []).length;
@@ -476,6 +502,7 @@
     }
 
     function runMatch() {
+      saveCfg();
       refreshInvSchema();
       refreshTgtSchema();
       if (!invData.headers.length || !tgtData.headers.length) {
@@ -497,7 +524,6 @@
       const addWh = document.getElementById('optAddWh').checked;
       const fallback = document.getElementById('missFallback').value;
 
-      // 建立索引 Map: key -> [{bin, wh}]
       const idxMap = new Map();
       for (const r of invData.rows) {
         const key = normKey(r[invKeyCol]);
@@ -598,6 +624,9 @@
 
     document.getElementById('btnMatch').addEventListener('click', runMatch);
     document.getElementById('optOnlyMiss').addEventListener('change', renderTable);
+    ['filterWh', 'filterStatus', 'multiMode', 'optIgnoreCase', 'optSkipEmptyBin', 'optAddWh', 'missFallback'].forEach(id => {
+      document.getElementById(id).addEventListener('change', saveCfg);
+    });
 
     document.getElementById('btnExportCsv').addEventListener('click', () => {
       if (!lastOut.headers.length) return alert('请先执行匹配');
@@ -634,27 +663,18 @@
       refreshInvSchema(); refreshTgtSchema();
     });
 
-    document.getElementById('btnSample').addEventListener('click', () => {
-      txtInv.value = [
-        '物料编码,物料名称,仓库位置,仓库名称,库存状态,可用量(主单位)',
-        '36.001.7000176,连接线,C7-4-6,呆滞循环处理仓,可用,651',
-        'BZ.36.001.7000176,连接线,呆7,原材料仓,可用,10',
-        'FB.36.001.7000176,凤凰端子线【定制】,C第二个窗户下,原材料仓,可用,822',
-        'FB.36.001.7000176,凤凰端子线【定制】,C第二个窗户下,报废仓库（新）,不参与核算,5',
-        'FB.36.001.7000176,凤凰端子线【定制】,C第二个窗户下,不良品仓,可用,1'
-      ].join('\n');
-      txtTgt.value = [
-        '单据编号,物料编码,物料名称,数量',
-        'SL001,FB.36.001.7000176,凤凰端子线【定制】,200',
-        'SL002,BZ.36.001.7000176,连接线,5',
-        'SL003,XX.999.0000001,测试未录物料,10'
-      ].join('\n');
-      refreshInvSchema();
-      refreshTgtSchema();
-      document.getElementById('filterWh').value = '原材料仓';
-      document.getElementById('filterStatus').value = '可用';
-      runMatch();
+    document.getElementById('btnTemplate').addEventListener('click', () => {
+      if (!txtInv.value.trim()) {
+        txtInv.value = '物料编码,物料名称,仓库位置,仓库名称,库存状态,可用量(主单位)\n';
+        refreshInvSchema();
+      }
+      if (!txtTgt.value.trim()) {
+        txtTgt.value = '物料编码,物料名称,数量\n';
+        refreshTgtSchema();
+      }
     });
+
+    loadCfg();
   </script>
 </body>
 </html>
